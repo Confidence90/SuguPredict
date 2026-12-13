@@ -88,14 +88,14 @@ const modules = <Module>[
     titre: 'Clôture de caisse',
     icone: Icons.lock_clock,
     permission: Droit.caisseCloturer,
-    sprint: 5,
+    route: Routes.cloture,
   ),
   Module(
     cle: 'rapports',
-    titre: 'Rapports',
+    titre: 'Tableau de bord',
     icone: Icons.bar_chart,
     permission: Droit.rapportsConsulter,
-    sprint: 5,
+    route: Routes.tableauDeBord,
   ),
   Module(
     cle: 'rejets',
@@ -110,6 +110,13 @@ const modules = <Module>[
     icone: Icons.badge,
     permission: Droit.membresGerer,
     route: Routes.employes,
+  ),
+  Module(
+    cle: 'aide',
+    titre: 'Aide',
+    icone: Icons.support_agent,
+    permission: Droit.catalogueConsulter,
+    route: Routes.aide,
   ),
 ];
 

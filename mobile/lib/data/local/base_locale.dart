@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../domain/rapports.dart';
+
 part 'base_locale.g.dart';
 
 /// Copie locale du catalogue et du stock, tirée du serveur (docs/conception/04-synchronisation.md).
@@ -349,6 +351,22 @@ class BaseLocale extends _$BaseLocale {
   Future<Map<String, String>> nomsProduits() async => {
     for (final p in await select(produits).get()) p.id: p.nom,
   };
+
+  /// SP-101 — Compteurs des premiers pas, relus à chaque changement des tables.
+  Stream<PremiersPas> premiersPas() =>
+      customSelect(
+        'SELECT '
+        '(SELECT COUNT(*) FROM membres WHERE actif = 1) AS m, '
+        '(SELECT COUNT(*) FROM produits WHERE archive = 0) AS p, '
+        "(SELECT COUNT(*) FROM operations WHERE type = 'vente.enregistrer') AS v",
+        readsFrom: {membres, produits, operations},
+      ).watchSingle().map(
+        (r) => PremiersPas(
+          membresActifs: r.read<int>('m'),
+          produits: r.read<int>('p'),
+          ventes: r.read<int>('v'),
+        ),
+      );
 
   Stream<int> nombreEnAttente() {
     final n = operations.sequence.count();

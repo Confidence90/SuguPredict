@@ -100,6 +100,8 @@ void main() {
 
   testWidgets('caissier : recherche, panier, espèces, reçu', (tester) async {
     await lancer(tester, Role.caissier);
+    await tester.ensureVisible(find.byKey(const ValueKey('module-caisse')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module-caisse')));
     await tester.pumpAndSettle();
 
@@ -145,6 +147,8 @@ void main() {
     tester,
   ) async {
     await lancer(tester, Role.caissier);
+    await tester.ensureVisible(find.byKey(const ValueKey('module-caisse')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module-caisse')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sucre'));
@@ -162,6 +166,8 @@ void main() {
     tester,
   ) async {
     await lancer(tester, Role.gerant);
+    await tester.ensureVisible(find.byKey(const ValueKey('module-catalogue')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module-catalogue')));
     await tester.pumpAndSettle();
     expect(find.text('Lait Nido 400 g'), findsOneWidget);

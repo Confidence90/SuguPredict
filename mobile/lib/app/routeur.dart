@@ -6,7 +6,10 @@ import '../data/ventes/service_vente.dart';
 import '../domain/etat_session.dart';
 import '../domain/permissions.dart';
 import '../domain/ventes.dart';
+import '../features/aide/ecran_aide.dart';
+import '../features/cloture/ecran_cloture.dart';
 import '../features/depenses/ecran_depenses.dart';
+import '../features/rapports/ecran_tableau_de_bord.dart';
 import '../features/dettes/ecran_dettes.dart';
 import '../features/rejets/ecran_rejets.dart';
 import '../features/stock/ecran_inventaire.dart';
@@ -62,6 +65,9 @@ abstract final class Routes {
   static const dettes = '/accueil/dettes';
   static const depenses = '/accueil/depenses';
   static const rejets = '/accueil/rejets';
+  static const tableauDeBord = '/accueil/rapports';
+  static const cloture = '/accueil/cloture';
+  static const aide = '/accueil/aide';
   static const catalogue = '/catalogue';
   static const produits = '/catalogue/produits';
   static const nouveauProduit = '/catalogue/produits/nouveau';
@@ -80,6 +86,8 @@ const _droitsParRoute = {
   Routes.dettes: Droit.ventesCredit,
   Routes.depenses: Droit.depensesEnregistrer,
   Routes.rejets: Droit.auditConsulter,
+  Routes.tableauDeBord: Droit.rapportsConsulter,
+  Routes.cloture: Droit.caisseCloturer,
   Routes.catalogue: Droit.catalogueModifier,
 };
 
@@ -254,6 +262,12 @@ final routeurProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: 'depenses', builder: (_, _) => const EcranDepenses()),
           GoRoute(path: 'rejets', builder: (_, _) => const EcranRejets()),
+          GoRoute(
+            path: 'rapports',
+            builder: (_, _) => const EcranTableauDeBord(),
+          ),
+          GoRoute(path: 'cloture', builder: (_, _) => const EcranCloture()),
+          GoRoute(path: 'aide', builder: (_, _) => const EcranAide()),
         ],
       ),
       GoRoute(

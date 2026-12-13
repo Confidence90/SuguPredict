@@ -13,3 +13,7 @@ const String versionApp = String.fromEnvironment(
 
 /// Modèle de l'appareil envoyé au serveur ; le détail exact viendra avec device_info.
 const String modeleAppareil = 'Android';
+
+/// Numéro WhatsApp du support (SP-102), au format international sans « + » :
+/// `--dart-define=SUPPORT_WHATSAPP=223XXXXXXXX`. Vide : le bouton explique qu'il manque.
+const String supportWhatsapp = String.fromEnvironment('SUPPORT_WHATSAPP');

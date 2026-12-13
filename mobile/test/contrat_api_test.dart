@@ -293,6 +293,22 @@ void main() {
       stockage.jetons = jetonsGerant;
       expect(await api.rejets(), isEmpty);
 
+      // Sprint 5 — tableau de bord, calcul de caisse, clôture par la file.
+      final tableau = await api.tableauDeBord();
+      expect(tableau.aujourdhui.ventesNombre, greaterThan(0));
+      expect(tableau.avertissement, contains('Estimation'));
+      final aujourdhui = jourIso(DateTime.now().toUtc());
+      final caisse = await api.caisse(aujourdhui);
+      expect(caisse.ventesNombre, greaterThan(0));
+      await opsGerant.cloturerCaisse(
+        profil.membre!,
+        jour: DateTime.now().toUtc(),
+        montantCompte: 100,
+      );
+      expect((await synchroGerant.synchroniser(profil)).rejetees, 0);
+      final apres = await api.caisse(aujourdhui);
+      expect(apres.cloture?.ecart, 100 - caisse.soldeTheorique);
+
       // SP-15 : le gérant désactive le caissier.
       stockage.jetons = jetonsGerant;
       final desactive = await api.modifierEmploye(caissier.id, actif: false);

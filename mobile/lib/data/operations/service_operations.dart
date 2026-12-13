@@ -8,6 +8,12 @@ import '../../domain/stock.dart';
 import '../local/base_locale.dart';
 import '../ventes/service_vente.dart';
 
+/// Date au format AAAA-MM-JJ attendu par l'API.
+String jourIso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
 /// Une ligne de réception saisie par le magasinier.
 class LigneSaisieReception {
   const LigneSaisieReception({
@@ -230,13 +236,25 @@ class ServiceOperations {
       'id': id ?? _uuid.v4(),
       'categorie': ?categorie,
       'montant': ?montant,
-      if (date != null)
-        'date':
-            '${date.year.toString().padLeft(4, '0')}-'
-            '${date.month.toString().padLeft(2, '0')}-'
-            '${date.day.toString().padLeft(2, '0')}',
+      if (date != null) 'date': jourIso(date),
       'note': ?note?.trim(),
       'archive': ?archive,
+    }, () async {});
+  }
+
+  /// SP-53 — Clôture de caisse du jour [jour] ; le serveur recalcule le solde théorique à la
+  /// réception, et une nouvelle clôture du même jour remplace la précédente.
+  Future<String> cloturerCaisse(
+    Membre membre, {
+    required DateTime jour,
+    required int montantCompte,
+    String note = '',
+  }) {
+    if (montantCompte < 0) throw ArgumentError('Montant invalide');
+    return _enregistrer(membre, 'caisse.cloturer', {
+      'jour': jourIso(jour),
+      'montant_compte': montantCompte,
+      'note': note.trim(),
     }, () async {});
   }
 

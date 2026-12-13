@@ -8,9 +8,12 @@ import '../../core/formats.dart';
 import '../../domain/etat_session.dart';
 import '../../domain/permissions.dart';
 import '../../state/donnees.dart';
+import '../../state/rapports.dart';
 import '../../state/verrou.dart';
 import '../../state/session.dart';
+import '../rapports/carte_aujourdhui.dart';
 import 'modules.dart';
+import 'premiers_pas.dart';
 
 /// Accueil : seules les entrées autorisées pour le rôle apparaissent (SP-13).
 class EcranAccueil extends ConsumerWidget {
@@ -67,8 +70,10 @@ class EcranAccueil extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(synchroProvider.notifier).lancer().catchError((_) {}),
+        onRefresh: () {
+          ref.invalidate(tableauDeBordProvider);
+          return ref.read(synchroProvider.notifier).lancer().catchError((_) {});
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -84,6 +89,8 @@ class EcranAccueil extends ConsumerWidget {
                   onTap: () => context.push(Routes.pin),
                 ),
               ),
+            if (session.peut(Droit.membresGerer)) const CartePremiersPas(),
+            if (session.peut(Droit.rapportsConsulter)) const CarteAujourdhui(),
             if (session.horsLigne)
               const _Information(
                 icone: Icons.cloud_off,

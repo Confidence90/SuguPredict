@@ -1,5 +1,6 @@
 import '../../domain/gestion.dart';
 import '../../domain/modeles.dart';
+import '../../domain/rapports.dart';
 import '../../domain/ventes.dart';
 import 'client_api.dart';
 
@@ -305,5 +306,23 @@ class ApiSugupredict {
   Future<List<Rejet>> rejets() => _client.appel((dio) async {
     final r = await dio.get('sync/rejets', queryParameters: {'taille': 100});
     return _resultats(r.data).map(Rejet.fromJson).toList();
+  });
+
+  // --- Sprint 5 : tableau de bord, caisse ------------------------------------------------
+
+  /// SP-70 — Tableau de bord du jour (aujourd'hui par défaut).
+  Future<TableauDeBord> tableauDeBord({String? jour}) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'rapports/tableau-de-bord',
+          queryParameters: {'jour': ?jour},
+        );
+        return TableauDeBord.fromJson(_json(r.data));
+      });
+
+  /// SP-53 — Calcul de caisse du jour [jour] (AAAA-MM-JJ).
+  Future<RapportCaisse> caisse(String jour) => _client.appel((dio) async {
+    final r = await dio.get('caisse/$jour');
+    return RapportCaisse.fromJson(_json(r.data));
   });
 }
