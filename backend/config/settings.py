@@ -23,7 +23,10 @@ env = environ.Env(
 environ.Env.read_env(BASE_DIR / ".env")
 
 DEBUG = env("DJANGO_DEBUG")
-SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-dev-seulement"  # refusé par `check --deploy`)
+# Clé par défaut réservée au développement : `check --deploy` la refuse (préfixe django-insecure).
+SECRET_KEY = env(
+    "DJANGO_SECRET_KEY", default="django-insecure-dev-seulement-cle-locale-de-developpement"
+)
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS") or (["*"] if DEBUG else [])
 
 INSTALLED_APPS = [
