@@ -78,6 +78,8 @@ def _nombre(valeur: str, champ: str, entier=False):
 
 
 def _message(erreur) -> str:
+    """Motif lisible d'une ligne refusée : seulement les messages de validation prévus pour
+    l'utilisateur, jamais le texte brut d'une exception."""
     if isinstance(erreur, serializers.ValidationError):
         detail = erreur.detail
         if isinstance(detail, dict):
@@ -86,8 +88,11 @@ def _message(erreur) -> str:
                 texte = messages[0] if isinstance(messages, list) else messages
                 parties.append(f"{champ} : {texte}")
             return " ; ".join(parties)
-        return str(detail[0] if isinstance(detail, list) else detail)
-    return getattr(erreur, "message", None) or str(erreur)
+        if isinstance(detail, list) and detail:
+            return str(detail[0])
+    if isinstance(erreur, ErreurMetier) and isinstance(erreur.detail, str):
+        return str(erreur.detail)
+    return "Ligne refusée."
 
 
 class Importeur:

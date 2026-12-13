@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -171,6 +172,9 @@ SPECTACULAR_SETTINGS = {
 # "console" : le code de vérification est écrit dans les journaux (développement).
 # "aucun"   : pas de SMS ; le compte attend une activation par l'admin plateforme.
 SMS_BACKEND = env("SMS_BACKEND")
+if SMS_BACKEND == "console" and not DEBUG:
+    # Le backend « console » garde les codes en mémoire et les écrit au journal.
+    raise ImproperlyConfigured("SMS_BACKEND=console est réservé au développement (DJANGO_DEBUG).")
 CODE_VERIFICATION_DUREE = timedelta(minutes=10)
 CODE_VERIFICATION_ESSAIS_MAX = 5
 

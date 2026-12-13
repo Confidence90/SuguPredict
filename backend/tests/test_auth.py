@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from comptes import sms
 from comptes.models import CodeVerification, Utilisateur
 from conftest import MOT_DE_PASSE
 
@@ -21,7 +22,13 @@ def inscrire(api, telephone="76 12 34 56"):
 
 def code_dans_journaux(caplog):
     messages = [r.getMessage() for r in caplog.records if r.name == "sugupredict.sms"]
-    return re.search(r"(\d{6})$", messages[-1]).group(1)
+    # Le numéro de téléphone n'apparaît jamais dans le journal.
+    assert not any("+223" in m or "76123456" in m for m in messages)
+    destinataire, texte = sms.boite_envoi[-1]
+    assert destinataire == "+22376123456"
+    code = re.search(r"(\d{6})$", texte).group(1)
+    assert messages[-1].endswith(code)
+    return code
 
 
 def test_parcours_complet_inscription_verification_boutique(api, caplog):
