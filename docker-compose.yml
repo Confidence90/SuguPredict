@@ -1,0 +1,48 @@
+# Environnement de développement local : `docker compose up --build`
+# API : http://localhost:8000/api/v1/docs/
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sugupredict
+      POSTGRES_USER: sugupredict
+      POSTGRES_PASSWORD: sugupredict
+    volumes:
+      - donnees_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sugupredict -d sugupredict"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build: ./backend
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --reload --access-logfile -"
+    environment:
+      DJANGO_DEBUG: "true"
+      DJANGO_SECRET_KEY: dev-seulement
+      DATABASE_URL: postgres://sugupredict:sugupredict@db:5432/sugupredict
+      CACHE_URL: rediscache://redis:6379/0
+      SMS_BACKEND: console
+      LOG_JSON: "false"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/sante')"]
+      interval: 15s
+      retries: 5
+
+volumes:
+  donnees_pg:

@@ -27,6 +27,7 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | POST | `/auth/boutique` | utilisateur → choisit la boutique, reçoit les jetons | SP-12 |
 | POST | `/auth/rafraichir` | utilisateur | — |
 | POST | `/auth/deconnexion` | utilisateur → révoque le jeton de rafraîchissement | SP-15 |
+| POST | `/auth/mot-de-passe` | utilisateur → remplace un mot de passe provisoire donné par le gérant | SP-12 |
 | GET | `/moi` | membre → profil, rôle, permissions, boutique | SP-13 |
 | POST | `/appareils` | membre → enregistre l'appareil | SP-61 |
 | POST | `/boutiques` | utilisateur vérifié → crée une boutique et devient gérant | SP-11 |
