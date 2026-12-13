@@ -29,7 +29,7 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://sugupredict:sugupredict@localhost:5432/sugupredict
-      DJANGO_SECRET_KEY: ci-seulement
+      DJANGO_SECRET_KEY: ci-seulement-cle-de-test-suffisamment-longue-pour-hmac-sha256
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
