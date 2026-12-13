@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
@@ -14,10 +13,12 @@ from commun.erreurs import ErreurMetier
 from commun.vues import VueBoutiqueMixin
 from comptes.models import Appareil, Utilisateur
 from comptes.serializers import UtilisateurSerializer
+from sync.models import noter_changement
 
 from .jetons import jetons_membre
 from .models import Boutique, Membre, Role
 from .permissions import APermission, EstMembre, permissions_du_role
+from .pin import empreinte_pin
 from .serializers import (
     AppareilSerializer,
     BoutiqueSerializer,
@@ -146,9 +147,10 @@ class PinVue(APIView):
         donnees = PinSerializer(data=request.data)
         donnees.is_valid(raise_exception=True)
         membre = request.user.membre
-        membre.pin_hache = make_password(donnees.validated_data["pin"])
+        membre.pin_hache = empreinte_pin(donnees.validated_data["pin"])
         membre.save(update_fields=["pin_hache"])
         journaliser(membre, "membre.pin_modifie", membre)
+        noter_changement(membre.boutique, "membre", membre.pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -239,6 +241,7 @@ class MembreViewSet(
         elif reste_actif:
             membre.desactive_le = None
         donnees.save(desactive_le=membre.desactive_le)
+        noter_changement(membre.boutique, "membre", membre.pk)
         gerant = request.user.membre
         if avant["role"] != membre.role:
             role_avant, role_apres = {"role": avant["role"]}, {"role": membre.role}

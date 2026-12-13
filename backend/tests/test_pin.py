@@ -1,8 +1,8 @@
 import pytest
-from django.contrib.auth.hashers import check_password
 
 from audit.models import JournalAudit
 from boutiques.models import Role
+from boutiques.pin import verifier_pin
 
 pytestmark = pytest.mark.django_db
 
@@ -15,7 +15,8 @@ def test_definir_son_pin(boutique_et_gerant, ajouter_membre, client_de):
     r = api.post("/api/v1/moi/pin", {"pin": "4826"}, format="json")
     assert r.status_code == 204
     caissier.refresh_from_db()
-    assert check_password("4826", caissier.pin_hache)
+    assert verifier_pin("4826", caissier.pin_hache)
+    assert caissier.pin_hache.startswith("pbkdf2_sha256$20000$")
     assert api.get("/api/v1/moi").data["pin_defini"] is True
     entree = JournalAudit.objects.get(action="membre.pin_modifie")
     assert entree.avant is None and entree.apres is None  # le PIN n'est jamais journalisé

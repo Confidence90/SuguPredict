@@ -87,6 +87,10 @@ class Membre(models.Model):
         n = 1
         while f"{lettre}{n}" in pris:
             n += 1
-        return cls.objects.create(
+        from sync.models import noter_changement
+
+        membre = cls.objects.create(
             boutique=boutique, utilisateur=utilisateur, role=role, prefixe_recu=f"{lettre}{n}"
         )
+        noter_changement(boutique, "membre", membre.pk)
+        return membre

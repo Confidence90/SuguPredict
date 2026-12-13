@@ -1,7 +1,10 @@
 """Pull : état à jour des entités modifiées depuis un curseur."""
 
+from boutiques.models import Membre
+from boutiques.permissions import role_autorise
 from catalogue.models import Categorie, Produit, Unite
 from stock.models import StockProduit
+from tiers.models import Client, Fournisseur
 
 
 def _categorie(o):
@@ -37,15 +40,53 @@ def _stock(o):
     return {"produit_id": str(o.produit_id), "quantite": str(o.quantite)}
 
 
+def _client(o):
+    return {
+        "id": str(o.pk),
+        "nom": o.nom,
+        "telephone": o.telephone,
+        "plafond_credit": o.plafond_credit,
+        "solde_du": o.solde_du,
+        "archive": o.archive,
+    }
+
+
+def _fournisseur(o):
+    return {
+        "id": str(o.pk),
+        "nom": o.nom,
+        "telephone": o.telephone,
+        "delai_livraison_jours": o.delai_livraison_jours,
+        "archive": o.archive,
+    }
+
+
+def _membre(o):
+    # L'empreinte du PIN n'est envoyée que pour les membres qui peuvent autoriser une remise
+    # au-delà du plafond (gérants) : le caissier la vérifie sans réseau (SP-31).
+    autorise = role_autorise(o.role, "ventes.remise_hors_plafond")
+    return {
+        "id": str(o.pk),
+        "nom": o.utilisateur.nom_complet,
+        "role": o.role,
+        "prefixe_recu": o.prefixe_recu,
+        "actif": o.actif,
+        "pin_empreinte": o.pin_hache if autorise and o.actif and o.pin_hache else None,
+    }
+
+
 ENTITES = {
     "categorie": (Categorie.objects.all(), _categorie),
     "unite": (Unite.objects.all(), _unite),
     "produit": (Produit.objects.all(), _produit),
     "stock": (StockProduit.objects.all(), _stock),
+    "client": (Client.objects.all(), _client),
+    "fournisseur": (Fournisseur.objects.all(), _fournisseur),
+    "membre": (Membre.objects.select_related("utilisateur"), _membre),
 }
 
 # Ordre d'application conseillé sur le téléphone, pour respecter les clés étrangères.
-ORDRE = ["unite", "categorie", "produit", "stock"]
+ORDRE = ["membre", "unite", "categorie", "fournisseur", "client", "produit", "stock"]
 
 
 def changements_depuis(boutique, depuis, limite):

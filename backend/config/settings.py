@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "stock",
     "ventes",
     "sync",
+    "tiers",
 ]
 
 MIDDLEWARE = [

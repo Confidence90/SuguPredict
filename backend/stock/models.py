@@ -65,3 +65,39 @@ class StockProduit(ModeleBoutique):
 
     def __str__(self):
         return f"{self.produit_id} : {self.quantite}"
+
+
+class Reception(ModeleBoutique):
+    """SP-40 — Arrivée de marchandise d'un fournisseur ; jamais modifiée."""
+
+    id = models.UUIDField(primary_key=True, help_text="Généré par le téléphone.")
+    fournisseur = models.ForeignKey(
+        "tiers.Fournisseur", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    cree_par = models.ForeignKey("boutiques.Membre", on_delete=models.PROTECT, related_name="+")
+    appareil_id = models.UUIDField(null=True, blank=True)
+    occurred_at = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)
+    total = models.PositiveBigIntegerField(help_text="FCFA")
+
+    class Meta:
+        verbose_name = "réception"
+        ordering = ["-occurred_at"]
+
+    def __str__(self):
+        return f"Réception {self.occurred_at:%d/%m/%Y} ({self.total} FCFA)"
+
+
+class LigneReception(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    reception = models.ForeignKey(Reception, on_delete=models.PROTECT, related_name="lignes")
+    produit = models.ForeignKey("catalogue.Produit", on_delete=models.PROTECT, related_name="+")
+    quantite = models.DecimalField(max_digits=12, decimal_places=3)
+    prix_achat_unitaire = models.PositiveBigIntegerField()
+    prix_achat_moyen_apres = models.PositiveBigIntegerField(help_text="CUMP recalculé.")
+
+    class Meta:
+        verbose_name = "ligne de réception"
+
+    def __str__(self):
+        return f"{self.quantite} × {self.produit_id}"

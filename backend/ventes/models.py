@@ -22,7 +22,23 @@ class Vente(ModeleBoutique):
     remise = models.PositiveBigIntegerField(default=0)
     total_net = models.PositiveBigIntegerField()
     montant_credit = models.PositiveBigIntegerField(default=0)
+    client = models.ForeignKey(
+        "tiers.Client", on_delete=models.PROTECT, null=True, blank=True, related_name="ventes"
+    )
+    remise_autorisee_par = models.ForeignKey(
+        "boutiques.Membre",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Gérant dont le PIN a autorisé une remise au-delà du plafond (SP-31).",
+    )
     statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.VALIDEE)
+    annulee_par = models.ForeignKey(
+        "boutiques.Membre", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    motif_annulation = models.CharField(max_length=255, blank=True)
+    annulee_le = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "vente"

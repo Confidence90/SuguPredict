@@ -33,12 +33,14 @@ class VueReferentiel(
     """
 
     entite = ""
+    droit_lecture = "catalogue.consulter"
+    droit_ecriture = "catalogue.modifier"
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_permissions(self):
         if self.request.method in ("POST", "PATCH"):
-            return [APermission("catalogue.modifier")()]
-        return [APermission("catalogue.consulter")()]
+            return [APermission(self.droit_ecriture)()]
+        return [APermission(self.droit_lecture)()]
 
     def get_queryset(self):
         qs = super().get_queryset()

@@ -10,6 +10,9 @@ api_v1 = [
     path("", include("boutiques.urls")),
     path("", include("catalogue.urls")),
     path("", include("sync.urls")),
+    path("", include("tiers.urls")),
+    path("", include("ventes.urls")),
+    path("", include("stock.views")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
