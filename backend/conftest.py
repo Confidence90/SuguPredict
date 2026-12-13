@@ -63,3 +63,51 @@ def client_de():
         return client
 
     return _client
+
+
+@pytest.fixture
+def boutique_et_gerant(creer_boutique):
+    return creer_boutique()
+
+
+@pytest.fixture
+def creer_produit():
+    """Crée un produit et son stock initial par les services, comme le ferait l'API."""
+    from decimal import Decimal
+
+    from django.db import transaction
+
+    from catalogue.models import Produit, Unite
+    from stock.models import MouvementStock
+    from stock.services import ajouter_mouvement, initialiser_stock
+    from sync.models import noter_changement
+
+    def _creer(boutique, nom="Lait Nido 400 g", prix=2500, stock="10", unite="piece", **extra):
+        with transaction.atomic():
+            produit = Produit.objects.create(
+                boutique=boutique,
+                nom=nom,
+                prix_vente=prix,
+                unite=Unite.objects.get(boutique=boutique, code=unite),
+                **extra,
+            )
+            noter_changement(boutique, "produit", produit.pk)
+            if Decimal(stock):
+                ajouter_mouvement(produit, MouvementStock.Type.STOCK_INITIAL, stock)
+            else:
+                initialiser_stock(produit)
+        return produit
+
+    return _creer
+
+
+@pytest.fixture
+def appareil_de():
+    import uuid
+
+    from comptes.models import Appareil
+
+    def _appareil(membre):
+        return Appareil.objects.create(id=uuid.uuid4(), boutique=membre.boutique, membre=membre)
+
+    return _appareil

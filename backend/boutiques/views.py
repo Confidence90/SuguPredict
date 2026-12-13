@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
@@ -8,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.services import journaliser
 from commun.erreurs import ErreurMetier
 from commun.vues import VueBoutiqueMixin
 from comptes.models import Appareil, Utilisateur
@@ -24,9 +26,22 @@ from .serializers import (
     MembreSerializer,
     MiseAJourMembreSerializer,
     MoiSerializer,
+    PinSerializer,
 )
 
 DUREE_ESSAI = timedelta(days=30)
+
+
+def dernier_numero_recu(membre):
+    """Dernier reçu connu pour ce préfixe : un nouveau téléphone repart du compteur suivant."""
+    from ventes.models import Vente
+
+    return (
+        Vente.objects.filter(boutique=membre.boutique, numero__startswith=f"{membre.prefixe_recu}-")
+        .order_by("-numero")
+        .values_list("numero", flat=True)
+        .first()
+    )
 
 
 class CreationBoutiqueVue(APIView):
@@ -82,10 +97,16 @@ class BoutiqueCouranteVue(APIView):
         tags=["boutique"],
         summary="Modifier la boutique",
     )
+    @transaction.atomic
     def patch(self, request):
-        donnees = BoutiqueSerializer(request.user.membre.boutique, data=request.data, partial=True)
+        boutique = request.user.membre.boutique
+        donnees = BoutiqueSerializer(boutique, data=request.data, partial=True)
         donnees.is_valid(raise_exception=True)
+        avant = {c: getattr(boutique, c) for c in donnees.validated_data}
         donnees.save()
+        apres = {c: getattr(boutique, c) for c in avant}
+        if avant != apres:
+            journaliser(request.user.membre, "boutique.modifiee", boutique, avant, apres)
         return Response(donnees.data)
 
 
@@ -103,8 +124,32 @@ class MoiVue(APIView):
                 "boutique": BoutiqueSerializer(membre.boutique).data if membre else None,
                 "membre": MembreResumeSerializer(membre).data if membre else None,
                 "permissions": permissions_du_role(membre.role) if membre else [],
+                "pin_defini": bool(membre and membre.pin_hache),
+                "dernier_numero_recu": dernier_numero_recu(membre) if membre else None,
             }
         )
+
+
+class PinVue(APIView):
+    """SP-14 — La personne connectée choisit son code PIN à 4 chiffres."""
+
+    permission_classes = [EstMembre]
+
+    @extend_schema(
+        request=PinSerializer,
+        responses={204: None},
+        tags=["boutique"],
+        summary="Définir mon code PIN",
+    )
+    @transaction.atomic
+    def post(self, request):
+        donnees = PinSerializer(data=request.data)
+        donnees.is_valid(raise_exception=True)
+        membre = request.user.membre
+        membre.pin_hache = make_password(donnees.validated_data["pin"])
+        membre.save(update_fields=["pin_hache"])
+        journaliser(membre, "membre.pin_modifie", membre)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @extend_schema_view(
@@ -188,11 +233,19 @@ class MembreViewSet(
                     statut=status.HTTP_409_CONFLICT,
                 )
 
+        avant = {"role": membre.role, "actif": membre.actif}
         if membre.actif and not reste_actif:
             membre.desactive_le = timezone.now()
         elif reste_actif:
             membre.desactive_le = None
         donnees.save(desactive_le=membre.desactive_le)
+        gerant = request.user.membre
+        if avant["role"] != membre.role:
+            role_avant, role_apres = {"role": avant["role"]}, {"role": membre.role}
+            journaliser(gerant, "membre.role_modifie", membre, role_avant, role_apres)
+        if avant["actif"] != membre.actif:
+            action = "membre.reactive" if membre.actif else "membre.desactive"
+            journaliser(gerant, action, membre, {"actif": avant["actif"]}, {"actif": membre.actif})
         return Response(MembreSerializer(membre).data)
 
 

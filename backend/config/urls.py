@@ -8,6 +8,8 @@ api_v1 = [
     path("sante", sante, name="sante"),
     path("auth/", include("comptes.urls")),
     path("", include("boutiques.urls")),
+    path("", include("catalogue.urls")),
+    path("", include("sync.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

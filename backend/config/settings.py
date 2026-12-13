@@ -42,6 +42,11 @@ INSTALLED_APPS = [
     "commun",
     "comptes",
     "boutiques",
+    "audit",
+    "catalogue",
+    "stock",
+    "ventes",
+    "sync",
 ]
 
 MIDDLEWARE = [

@@ -94,6 +94,19 @@ class MoiSerializer(serializers.Serializer):
     boutique = BoutiqueSerializer(allow_null=True)
     membre = MembreResumeSerializer(allow_null=True)
     permissions = serializers.ListField(child=serializers.CharField())
+    pin_defini = serializers.BooleanField()
+    dernier_numero_recu = serializers.CharField(allow_null=True)
+
+
+class PinSerializer(serializers.Serializer):
+    pin = serializers.RegexField(r"^\d{4}$", error_messages={"invalid": "4 chiffres."})
+
+    def validate_pin(self, valeur):
+        chiffres = [int(c) for c in valeur]
+        ecarts = {b - a for a, b in zip(chiffres, chiffres[1:], strict=False)}
+        if len(set(chiffres)) == 1 or ecarts in ({1}, {-1}):
+            raise serializers.ValidationError("Code trop facile à deviner (0000, 1234…).")
+        return valeur
 
 
 class AppareilSerializer(serializers.Serializer):
