@@ -26,6 +26,7 @@ class MouvementStock(ModeleBoutique):
         max_digits=12, decimal_places=3, help_text="Signée : négative pour une sortie."
     )
     motif = models.CharField(max_length=20, blank=True)
+    note = models.CharField(max_length=255, blank=True)
     source_type = models.CharField(max_length=30, blank=True)
     source_id = models.UUIDField(null=True, blank=True)
     cree_par = models.ForeignKey(
@@ -101,3 +102,55 @@ class LigneReception(models.Model):
 
     def __str__(self):
         return f"{self.quantite} × {self.produit_id}"
+
+
+class Inventaire(ModeleBoutique):
+    """SP-42 — Comptage guidé par catégorie, repris autant de fois que nécessaire, puis validé
+    par le gérant : les écarts deviennent des mouvements `inventaire`."""
+
+    class Statut(models.TextChoices):
+        EN_COURS = "en_cours", "En cours"
+        VALIDE = "valide", "Validé"
+
+    id = models.UUIDField(primary_key=True, help_text="Généré par le téléphone.")
+    statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.EN_COURS)
+    categories = models.ManyToManyField("catalogue.Categorie", blank=True, related_name="+")
+    cree_par = models.ForeignKey("boutiques.Membre", on_delete=models.PROTECT, related_name="+")
+    valide_par = models.ForeignKey(
+        "boutiques.Membre", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    commence_le = models.DateTimeField()
+    valide_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "inventaire"
+        ordering = ["-commence_le"]
+
+    def __str__(self):
+        return f"Inventaire du {self.commence_le:%d/%m/%Y} ({self.get_statut_display()})"
+
+
+class LigneInventaire(models.Model):
+    """Dernier comptage d'un produit ; l'écart est figé à la validation."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    inventaire = models.ForeignKey(Inventaire, on_delete=models.CASCADE, related_name="lignes")
+    produit = models.ForeignKey("catalogue.Produit", on_delete=models.PROTECT, related_name="+")
+    quantite_comptee = models.DecimalField(max_digits=12, decimal_places=3)
+    compte_par = models.ForeignKey("boutiques.Membre", on_delete=models.PROTECT, related_name="+")
+    compte_le = models.DateTimeField()
+    quantite_theorique = models.DecimalField(
+        max_digits=12, decimal_places=3, null=True, blank=True, help_text="Figée à la validation."
+    )
+    prix_achat_moyen = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "ligne d'inventaire"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["inventaire", "produit"], name="inventaire_produit_unique"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.produit_id} : {self.quantite_comptee}"

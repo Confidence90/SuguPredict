@@ -21,11 +21,12 @@ class ClientSerializer(ReferentielSerializer):
             "telephone",
             "plafond_credit",
             "solde_du",
+            "dette_depuis",
             "archive",
             "version",
             "version_base",
         ]
-        read_only_fields = ["solde_du"]
+        read_only_fields = ["solde_du", "dette_depuis"]
 
 
 class FournisseurSerializer(ReferentielSerializer):

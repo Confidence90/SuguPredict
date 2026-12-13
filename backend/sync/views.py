@@ -4,11 +4,11 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import exceptions, status
+from rest_framework import exceptions, generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from boutiques.permissions import EstMembre
+from boutiques.permissions import APermission, EstMembre
 from commun.erreurs import ErreurMetier
 from comptes.models import Appareil
 
@@ -162,4 +162,43 @@ class PullVue(APIView):
                 "encore": encore,
                 "heure_serveur": timezone.now(),
             }
+        )
+
+
+class RejetSerializer(serializers.ModelSerializer):
+    auteur = serializers.CharField(source="membre.utilisateur.nom_complet", read_only=True)
+
+    class Meta:
+        model = OperationRecue
+        fields = [
+            "op_id",
+            "type",
+            "motif",
+            "detail",
+            "payload",
+            "auteur",
+            "membre",
+            "appareil",
+            "occurred_at",
+            "received_at",
+        ]
+        read_only_fields = fields
+
+
+@extend_schema(summary="Opérations refusées à vérifier", tags=["sync"])
+class RejetsVue(generics.ListAPIView):
+    """SP-64 — Opérations refusées par le serveur, les plus récentes d'abord. Aucune ne disparaît
+    en silence : le gérant voit le motif, l'auteur et le contenu envoyé."""
+
+    serializer_class = RejetSerializer
+    permission_classes = [APermission("audit.consulter")]
+
+    def get_queryset(self):
+        return (
+            OperationRecue.objects.filter(
+                boutique=self.request.user.membre.boutique,
+                statut=OperationRecue.Statut.REJETEE,
+            )
+            .select_related("membre__utilisateur")
+            .order_by("-received_at")
         )

@@ -3,7 +3,6 @@
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import F
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -14,8 +13,8 @@ from catalogue.models import Produit
 from commun.erreurs import ErreurMetier
 from stock.models import MouvementStock
 from stock.services import ajouter_mouvement
-from sync.models import noter_changement
 from tiers.models import Client
+from tiers.services import ajuster_solde_client
 
 from .models import LigneVente, Reglement, Vente
 
@@ -72,30 +71,9 @@ def _gerant_autorisant(boutique, membre_id):
 
 
 def _ajuster_solde(client, montant, membre, vente, appareil_id, occurred_at):
-    """Fait varier la dette du client. Un plafond dépassé n'annule pas une vente déjà faite au
-    comptoir : il est signalé dans l'audit (même logique que le stock négatif)."""
-    Client.objects.filter(pk=client.pk).update(
-        solde_du=F("solde_du") + montant, version=F("version") + 1
+    ajuster_solde_client(
+        client, montant, membre, source=vente, appareil_id=appareil_id, occurred_at=occurred_at
     )
-    client.refresh_from_db()
-    noter_changement(client.boutique, "client", client.pk, version=client.version)
-    if (
-        montant > 0
-        and client.plafond_credit is not None
-        and client.solde_du > client.plafond_credit
-    ):
-        journaliser(
-            membre,
-            "client.plafond_depasse",
-            client,
-            apres={
-                "solde_du": client.solde_du,
-                "plafond": client.plafond_credit,
-                "vente": str(vente.pk),
-            },
-            appareil_id=appareil_id,
-            occurred_at=occurred_at,
-        )
 
 
 def enregistrer_vente(membre, payload, *, occurred_at, appareil_id=None):

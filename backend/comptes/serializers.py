@@ -59,6 +59,16 @@ class VerificationSerializer(serializers.Serializer):
 class ConnexionSerializer(serializers.Serializer):
     telephone = ChampTelephone()
     mot_de_passe = serializers.CharField(write_only=True, style={"input_type": "password"})
+    code_mfa = serializers.CharField(
+        required=False, allow_blank=True, max_length=8, help_text="Admins plateforme (SP-83)."
+    )
+
+
+class ConfigurationMfaReponseSerializer(serializers.Serializer):
+    secret = serializers.CharField()
+    uri = serializers.CharField(
+        help_text="À scanner en QR code dans l'application d'authentification."
+    )
 
 
 class JetonsSerializer(serializers.Serializer):

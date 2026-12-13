@@ -17,6 +17,11 @@ class Client(ModeleBoutique):
     solde_du = models.BigIntegerField(
         default=0, help_text="Cache : ventes à crédit validées − remboursements."
     )
+    dette_depuis = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Début de la dette en cours (première vente à crédit après un solde nul).",
+    )
     archive = models.BooleanField(default=False)
     version = models.PositiveIntegerField(default=1)
     cree_le = models.DateTimeField(auto_now_add=True)

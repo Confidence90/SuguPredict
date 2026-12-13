@@ -47,6 +47,7 @@ def _client(o):
         "telephone": o.telephone,
         "plafond_credit": o.plafond_credit,
         "solde_du": o.solde_du,
+        "dette_depuis": o.dette_depuis.isoformat() if o.dette_depuis else None,
         "archive": o.archive,
     }
 

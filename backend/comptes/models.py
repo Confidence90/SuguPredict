@@ -44,6 +44,11 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
         default=False, help_text="Mot de passe provisoire donné par le gérant."
     )
     est_admin_plateforme = models.BooleanField(default=False)
+    mfa_secret = models.CharField(
+        "secret de double authentification", max_length=64, blank=True, editable=False
+    )
+    mfa_active = models.BooleanField("double authentification active", default=False)
+    mfa_dernier_pas = models.BigIntegerField(default=0, editable=False)
     is_active = models.BooleanField("actif", default=True)
     is_staff = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)

@@ -1,5 +1,7 @@
 """Opérations acceptées par /sync/push : type → fonction(membre, payload, contexte) → résultat."""
 
+from finance.services import enregistrer_depense, enregistrer_remboursement
+from stock.ajustements import ajuster_stock, compter_inventaire, valider_inventaire
 from stock.receptions import enregistrer_reception
 from tiers.serializers import ClientSerializer, FournisseurSerializer
 from tiers.services import enregistrer_referentiel
@@ -25,6 +27,35 @@ def _reception_enregistrer(membre, payload, *, occurred_at, appareil_id):
     return {"reception_id": str(reception.pk), "total": reception.total}
 
 
+def _stock_ajuster(membre, payload, *, occurred_at, appareil_id):
+    mouvement = ajuster_stock(membre, payload, occurred_at=occurred_at, appareil_id=appareil_id)
+    return {"ajustement_id": str(mouvement.pk)}
+
+
+def _inventaire_compter(membre, payload, *, occurred_at, appareil_id):
+    inventaire = compter_inventaire(
+        membre, payload, occurred_at=occurred_at, appareil_id=appareil_id
+    )
+    return {"inventaire_id": str(inventaire.pk), "lignes": inventaire.lignes.count()}
+
+
+def _inventaire_valider(membre, payload, *, occurred_at, appareil_id):
+    inventaire, valide = valider_inventaire(
+        membre, payload.get("inventaire_id"), occurred_at=occurred_at, appareil_id=appareil_id
+    )
+    return {"inventaire_id": str(inventaire.pk), "deja_valide": not valide}
+
+
+def _remboursement_enregistrer(membre, payload, *, occurred_at, appareil_id):
+    r = enregistrer_remboursement(membre, payload, occurred_at=occurred_at, appareil_id=appareil_id)
+    return {"remboursement_id": str(r.pk), "solde_apres": r.solde_apres}
+
+
+def _depense_enregistrer(membre, payload, *, occurred_at, appareil_id):
+    d = enregistrer_depense(membre, payload, occurred_at=occurred_at, appareil_id=appareil_id)
+    return {"id": str(d.pk), "version": d.version}
+
+
 def _referentiel(classe, entite, droit):
     def traiter(membre, payload, *, occurred_at, appareil_id):
         objet = enregistrer_referentiel(membre, classe, entite, droit, payload)
@@ -38,6 +69,11 @@ OPERATIONS = {
     "vente.annuler": _vente_annuler,
     "reception.enregistrer": _reception_enregistrer,
     "client.enregistrer": _referentiel(ClientSerializer, "client", "ventes.credit"),
+    "stock.ajuster": _stock_ajuster,
+    "inventaire.compter": _inventaire_compter,
+    "inventaire.valider": _inventaire_valider,
+    "remboursement.enregistrer": _remboursement_enregistrer,
+    "depense.enregistrer": _depense_enregistrer,
     "fournisseur.enregistrer": _referentiel(
         FournisseurSerializer, "fournisseur", "fournisseurs.gerer"
     ),

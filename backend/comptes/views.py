@@ -25,13 +25,14 @@ from commun.limitation import (
 )
 from commun.vues import VuePublique
 
-from . import sms
+from . import mfa, sms
 from .models import CodeVerification, Utilisateur
 from .serializers import (
     AccesSerializer,
     AdhesionSerializer,
     ChangementMotDePasseSerializer,
     ChoixBoutiqueSerializer,
+    ConfigurationMfaReponseSerializer,
     ConnexionReponseSerializer,
     ConnexionSerializer,
     InscriptionReponseSerializer,
@@ -193,6 +194,18 @@ class ConnexionVue(VuePublique, APIView):
                 statut=status.HTTP_403_FORBIDDEN,
             )
 
+        if mfa.mfa_obligatoire(utilisateur):
+            if not utilisateur.mfa_secret:
+                raise ErreurMetier(
+                    "Configurez d'abord la double authentification (POST /auth/mfa/configuration).",
+                    code="mfa_a_configurer",
+                    statut=status.HTTP_403_FORBIDDEN,
+                )
+            if not mfa.verifier_code(utilisateur, d.get("code_mfa", "")):
+                raise AuthenticationFailed(
+                    "Code de double authentification requis ou incorrect.", code="mfa_requis"
+                )
+
         update_last_login(None, utilisateur)
         return Response(
             {
@@ -201,6 +214,51 @@ class ConnexionVue(VuePublique, APIView):
                 "boutiques": AdhesionSerializer(adhesions_actives(utilisateur), many=True).data,
             }
         )
+
+
+class ConfigurationMfaVue(VuePublique, APIView):
+    """SP-83 — Première configuration de la double authentification d'un admin plateforme.
+
+    Demande le téléphone et le mot de passe ; renvoie le secret à scanner. Une fois la
+    double authentification active (première connexion réussie avec un code), le secret n'est
+    plus jamais renvoyé : le perdre passe par une réinitialisation manuelle.
+    """
+
+    permission_classes = [AllowAny]
+    throttle_classes = [LimitationConnexion]
+
+    @extend_schema(
+        request=ConnexionSerializer,
+        responses={200: ConfigurationMfaReponseSerializer},
+        tags=["auth"],
+        summary="Configurer la double authentification (admins)",
+    )
+    def post(self, request):
+        donnees = ConnexionSerializer(data=request.data)
+        donnees.is_valid(raise_exception=True)
+        d = donnees.validated_data
+        utilisateur = Utilisateur.objects.filter(telephone=d["telephone"]).first()
+        if utilisateur is None or not utilisateur.check_password(d["mot_de_passe"]):
+            if utilisateur is None:
+                check_password(d["mot_de_passe"], _hash_factice())
+            raise AuthenticationFailed(
+                "Numéro ou mot de passe incorrect.", code="identifiants_invalides"
+            )
+        if not mfa.mfa_obligatoire(utilisateur):
+            raise ErreurMetier(
+                "La double authentification concerne les admins plateforme.",
+                code="mfa_non_concerne",
+            )
+        if utilisateur.mfa_active:
+            raise ErreurMetier(
+                "La double authentification est déjà active.",
+                code="mfa_deja_active",
+                statut=status.HTTP_409_CONFLICT,
+            )
+        if not utilisateur.mfa_secret:
+            utilisateur.mfa_secret = mfa.generer_secret()
+            utilisateur.save(update_fields=["mfa_secret"])
+        return Response({"secret": utilisateur.mfa_secret, "uri": mfa.uri_otpauth(utilisateur)})
 
 
 class ChoixBoutiqueVue(APIView):

@@ -18,7 +18,9 @@ def ajouter_mouvement(
     appareil_id=None,
     occurred_at=None,
     motif="",
+    note="",
     source=None,
+    identifiant=None,
 ):
     """Écrit un mouvement et met à jour le cache du stock dans la même transaction.
 
@@ -29,6 +31,8 @@ def ajouter_mouvement(
         raise RuntimeError("ajouter_mouvement() doit être appelé dans une transaction.")
     quantite = Decimal(quantite)
     mouvement = MouvementStock.objects.create(
+        **({"id": identifiant} if identifiant else {}),
+        note=note,
         boutique_id=produit.boutique_id,
         produit=produit,
         type=type,
