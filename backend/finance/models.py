@@ -1,5 +1,7 @@
 """Dépenses (SP-50) et remboursements de dettes clients (SP-52)."""
 
+import uuid
+
 from django.db import models
 
 from commun.models import ModeleBoutique
@@ -61,3 +63,33 @@ class Remboursement(ModeleBoutique):
 
     def __str__(self):
         return f"{self.client} rembourse {self.montant} FCFA"
+
+
+class ClotureCaisse(ModeleBoutique):
+    """SP-53 — Clôture de caisse d'un jour. Une seule par jour : une nouvelle clôture du même jour
+    remplace la précédente, dont l'état est gardé au journal d'audit."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    jour = models.DateField(help_text="Jour local de la boutique.")
+    ventes_comptant = models.BigIntegerField(help_text="Ventes réglées en espèces.")
+    remboursements_recus = models.BigIntegerField(help_text="Remboursements reçus en espèces.")
+    depenses = models.BigIntegerField()
+    solde_theorique = models.BigIntegerField()
+    montant_compte = models.BigIntegerField()
+    ecart = models.BigIntegerField(help_text="Montant compté − solde théorique.")
+    note = models.CharField(max_length=255, blank=True)
+    cloturee_par = models.ForeignKey("boutiques.Membre", on_delete=models.PROTECT, related_name="+")
+    appareil_id = models.UUIDField(null=True, blank=True)
+    occurred_at = models.DateTimeField()
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "clôture de caisse"
+        verbose_name_plural = "clôtures de caisse"
+        ordering = ["-jour"]
+        constraints = [
+            models.UniqueConstraint(fields=["boutique", "jour"], name="cloture_jour_unique"),
+        ]
+
+    def __str__(self):
+        return f"Clôture du {self.jour:%d/%m/%Y}"

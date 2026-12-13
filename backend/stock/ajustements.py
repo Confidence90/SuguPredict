@@ -67,7 +67,7 @@ def ajuster_stock(membre, payload, *, occurred_at, appareil_id=None):
     if produit is None:
         raise serializers.ValidationError({"produit_id": "Produit inconnu."})
     _verifier_fraction(produit, d["quantite"])
-    return ajouter_mouvement(
+    mouvement = ajouter_mouvement(
         produit,
         MouvementStock.Type.AJUSTEMENT,
         d["quantite"],
@@ -78,6 +78,23 @@ def ajuster_stock(membre, payload, *, occurred_at, appareil_id=None):
         note=d["note"].strip(),
         identifiant=d["ajustement_id"],
     )
+    # SP-80 : l'ajustement figure aussi au journal d'audit, avec le stock avant et après.
+    apres = StockProduit.objects.get(produit=produit).quantite
+    journaliser(
+        membre,
+        "stock.ajuste",
+        produit,
+        avant={"quantite": f"{apres - d['quantite']:.3f}"},
+        apres={
+            "quantite": f"{apres:.3f}",
+            "ecart": f"{d['quantite']:.3f}",
+            "motif": d["motif"],
+            "note": d["note"].strip(),
+        },
+        appareil_id=appareil_id,
+        occurred_at=occurred_at,
+    )
+    return mouvement
 
 
 class LigneComptageSerializer(serializers.Serializer):

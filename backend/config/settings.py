@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "sync",
     "tiers",
     "finance",
+    "rapports",
+    "plateforme",
 ]
 
 MIDDLEWARE = [

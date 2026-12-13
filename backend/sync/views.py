@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from boutiques.permissions import APermission, EstMembre
 from commun.erreurs import ErreurMetier
 from comptes.models import Appareil
+from plateforme import usage
 
 from .models import Changement, OperationRecue
 from .operations import OPERATIONS
@@ -77,6 +78,18 @@ class PushVue(APIView):
         resultats = [self._appliquer(op, membre, appareil) for op in d["operations"]]
 
         maintenant = timezone.now()
+        appliquees = [
+            op
+            for op, r in zip(d["operations"], resultats, strict=True)
+            if r["statut"] == "appliquee"
+        ]
+        usage.noter(
+            membre.boutique,
+            synchro=1,
+            operations=len(appliquees),
+            ventes=sum(op["type"] == "vente.enregistrer" for op in appliquees),
+            rejets=sum(r["statut"] == "rejetee" for r in resultats),
+        )
         Appareil.objects.filter(pk=appareil.pk).update(derniere_synchro=maintenant, membre=membre)
         return Response(
             {

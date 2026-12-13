@@ -81,6 +81,55 @@ class StockReponseSerializer(serializers.Serializer):
     avertissement = serializers.CharField()
 
 
+def etat_stock(boutique) -> dict:
+    """État du stock : sous le seuil en premier, valeur au CUMP (stock négatif = 0)."""
+    produits = (
+        Produit.objects.filter(boutique=boutique, archive=False)
+        .select_related("categorie", "unite", "stock")
+        .order_by("nom")
+    )
+    lignes, par_categorie, total = [], {}, 0
+    for p in produits:
+        quantite = p.stock.quantite if hasattr(p, "stock") else Decimal("0")
+        valeur = _arrondi(max(quantite, Decimal("0")) * p.prix_achat_moyen)
+        total += valeur
+        cle = str(p.categorie_id) if p.categorie_id else None
+        cat = par_categorie.setdefault(
+            cle,
+            {
+                "categorie": cle,
+                "nom": p.categorie.nom if p.categorie_id else "Sans catégorie",
+                "valeur": 0,
+            },
+        )
+        cat["valeur"] += valeur
+        sous_seuil = p.seuil_minimum > 0 and quantite <= p.seuil_minimum
+        lignes.append(
+            {
+                "produit": str(p.pk),
+                "nom": p.nom,
+                "categorie": cle,
+                "unite": p.unite.code,
+                "quantite": f"{quantite:.3f}",
+                "seuil_minimum": f"{p.seuil_minimum:.3f}",
+                "sous_seuil": sous_seuil,
+                "a_commander": f"{max(p.seuil_minimum - quantite, Decimal('0')):.3f}"
+                if sous_seuil
+                else "0.000",
+                "prix_achat_moyen": p.prix_achat_moyen,
+                "valeur": valeur,
+            }
+        )
+    lignes.sort(key=lambda lg: not lg["sous_seuil"])
+    return {
+        "valeur_totale": total,
+        "par_categorie": sorted(par_categorie.values(), key=lambda c: -c["valeur"]),
+        "sous_seuil": sum(lg["sous_seuil"] for lg in lignes),
+        "produits": lignes,
+        "avertissement": "Valeur au prix d'achat moyen ; un stock négatif vaut zéro.",
+    }
+
+
 class StockVue(APIView):
     """SP-44, SP-45 — État du stock : produits sous le seuil en premier (liste à commander),
     valeur au prix d'achat moyen, totale et par catégorie."""
@@ -91,53 +140,7 @@ class StockVue(APIView):
         summary="État et valeur du stock", tags=["stock"], responses=StockReponseSerializer
     )
     def get(self, request):
-        produits = (
-            Produit.objects.filter(boutique=request.user.membre.boutique, archive=False)
-            .select_related("categorie", "unite", "stock")
-            .order_by("nom")
-        )
-        lignes, par_categorie, total = [], {}, 0
-        for p in produits:
-            quantite = p.stock.quantite if hasattr(p, "stock") else Decimal("0")
-            valeur = _arrondi(max(quantite, Decimal("0")) * p.prix_achat_moyen)
-            total += valeur
-            cle = str(p.categorie_id) if p.categorie_id else None
-            cat = par_categorie.setdefault(
-                cle,
-                {
-                    "categorie": cle,
-                    "nom": p.categorie.nom if p.categorie_id else "Sans catégorie",
-                    "valeur": 0,
-                },
-            )
-            cat["valeur"] += valeur
-            sous_seuil = p.seuil_minimum > 0 and quantite <= p.seuil_minimum
-            lignes.append(
-                {
-                    "produit": str(p.pk),
-                    "nom": p.nom,
-                    "categorie": cle,
-                    "unite": p.unite.code,
-                    "quantite": f"{quantite:.3f}",
-                    "seuil_minimum": f"{p.seuil_minimum:.3f}",
-                    "sous_seuil": sous_seuil,
-                    "a_commander": f"{max(p.seuil_minimum - quantite, Decimal('0')):.3f}"
-                    if sous_seuil
-                    else "0.000",
-                    "prix_achat_moyen": p.prix_achat_moyen,
-                    "valeur": valeur,
-                }
-            )
-        lignes.sort(key=lambda lg: not lg["sous_seuil"])
-        return Response(
-            {
-                "valeur_totale": total,
-                "par_categorie": sorted(par_categorie.values(), key=lambda c: -c["valeur"]),
-                "sous_seuil": sum(lg["sous_seuil"] for lg in lignes),
-                "produits": lignes,
-                "avertissement": "Valeur au prix d'achat moyen ; un stock négatif vaut zéro.",
-            }
-        )
+        return Response(etat_stock(request.user.membre.boutique))
 
 
 class PeutVoirMouvements(BasePermission):

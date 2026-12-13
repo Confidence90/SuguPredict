@@ -1,3 +1,4 @@
+from django.urls import path
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.routers import SimpleRouter
@@ -91,4 +92,9 @@ class RemboursementViewSet(VueBoutiqueMixin, mixins.ListModelMixin, viewsets.Gen
 routeur = SimpleRouter(trailing_slash=False)
 routeur.register("depenses", DepenseViewSet, basename="depenses")
 routeur.register("remboursements", RemboursementViewSet, basename="remboursements")
-urlpatterns = routeur.urls
+from .vues_caisse import CaisseVue, ClotureVue  # noqa: E402
+
+urlpatterns = routeur.urls + [
+    path("caisse/<str:jour>", CaisseVue.as_view(), name="caisse"),
+    path("caisse/<str:jour>/cloture", ClotureVue.as_view(), name="caisse-cloture"),
+]

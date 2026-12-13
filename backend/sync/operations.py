@@ -1,5 +1,6 @@
 """Opérations acceptées par /sync/push : type → fonction(membre, payload, contexte) → résultat."""
 
+from finance.caisse import cloturer_caisse
 from finance.services import enregistrer_depense, enregistrer_remboursement
 from stock.ajustements import ajuster_stock, compter_inventaire, valider_inventaire
 from stock.receptions import enregistrer_reception
@@ -56,6 +57,11 @@ def _depense_enregistrer(membre, payload, *, occurred_at, appareil_id):
     return {"id": str(d.pk), "version": d.version}
 
 
+def _caisse_cloturer(membre, payload, *, occurred_at, appareil_id):
+    c = cloturer_caisse(membre, payload, occurred_at=occurred_at, appareil_id=appareil_id)
+    return {"jour": c.jour.isoformat(), "ecart": c.ecart, "version": c.version}
+
+
 def _referentiel(classe, entite, droit):
     def traiter(membre, payload, *, occurred_at, appareil_id):
         objet = enregistrer_referentiel(membre, classe, entite, droit, payload)
@@ -74,6 +80,7 @@ OPERATIONS = {
     "inventaire.valider": _inventaire_valider,
     "remboursement.enregistrer": _remboursement_enregistrer,
     "depense.enregistrer": _depense_enregistrer,
+    "caisse.cloturer": _caisse_cloturer,
     "fournisseur.enregistrer": _referentiel(
         FournisseurSerializer, "fournisseur", "fournisseurs.gerer"
     ),

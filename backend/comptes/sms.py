@@ -26,3 +26,14 @@ def envoyer_code(telephone: str, code: str) -> None:
     if backend == "aucun":
         return
     raise RuntimeError(f"Backend SMS inconnu : {backend}")
+
+
+def envoyer_message(telephone: str, texte: str) -> bool:
+    """Message libre (rappel de fin d'essai…). Renvoie False si aucun envoi n'est possible."""
+    backend = settings.SMS_BACKEND
+    if backend == "console":
+        journal.warning("SMS pour %s : %s", telephone, texte)
+        return True
+    if backend == "aucun":
+        return False
+    raise RuntimeError(f"Backend SMS inconnu : {backend}")
