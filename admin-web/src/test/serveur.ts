@@ -6,6 +6,7 @@ export interface Requete {
   parametres: URLSearchParams
   corps: unknown
   autorisation: string | null
+  estFormulaire: boolean
 }
 
 /** Réponse avec un statut HTTP choisi (sinon 200 avec la valeur telle quelle). */
@@ -32,7 +33,8 @@ export function fauxServeur(routes: Record<string, Gestionnaire | Reponse>) {
       methode: init?.method ?? 'GET',
       chemin: u.pathname.replace(/^\/api\/v1\//, ''),
       parametres: u.searchParams,
-      corps: init?.body ? JSON.parse(String(init.body)) : undefined,
+      corps: init?.body && !(init.body instanceof FormData) ? JSON.parse(String(init.body)) : undefined,
+      estFormulaire: init?.body instanceof FormData,
       autorisation: new Headers(init?.headers).get('Authorization'),
     }
     requetes.push(requete)

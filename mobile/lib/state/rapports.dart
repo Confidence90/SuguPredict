@@ -24,6 +24,13 @@ final caisseProvider = FutureProvider.autoDispose.family<RapportCaisse, String>(
   },
 );
 
+/// Sprint 6 — Prévision « À commander », lue sur le serveur, par durée de couverture.
+final reapprovisionnementProvider = FutureProvider.autoDispose
+    .family<Reapprovisionnement, int>(
+      (ref, couverture) =>
+          ref.read(apiProvider).reapprovisionnement(couverture: couverture),
+    );
+
 String jourDuTelephone([DateTime? maintenant]) =>
     jourIso(maintenant ?? DateTime.now());
 

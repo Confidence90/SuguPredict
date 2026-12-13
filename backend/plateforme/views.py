@@ -75,6 +75,8 @@ def _etat_boutique(b, abonnement=None) -> dict:
         "membres_actifs": b.nb_membres or 0,
         "derniere_synchro": b.derniere_synchro,
         "ventes_7j": {"nombre": b.ventes_7j or 0, "total": b.total_7j or 0},
+        "derniere_vente": b.derniere_vente,
+        "jours_sans_vente": services.jours_sans_vente(b, b.derniere_vente),
     }
 
 
@@ -101,6 +103,10 @@ def _boutiques():
             ),
             ventes_7j=_sous_requete(ventes, Count("id")),
             total_7j=_sous_requete(ventes, Sum("total_net")),
+            derniere_vente=_sous_requete(
+                Vente.objects.filter(boutique=OuterRef("pk"), statut=Vente.Statut.VALIDEE),
+                Max("occurred_at"),
+            ),
         )
     )
 
@@ -135,6 +141,16 @@ class BoutiquesVue(VuePlateforme):
                 "essais_bientot_finis": [
                     {"id": str(b.pk), "nom": b.nom, "fin_essai": b.fin_essai}
                     for b in services.essais_bientot_finis()
+                ],
+                "a_relancer": [
+                    {
+                        "id": str(b.pk),
+                        "nom": b.nom,
+                        "gerant": etat["gerant"],
+                        "jours_sans_vente": etat["jours_sans_vente"],
+                    }
+                    for b in services.a_relancer(_boutiques())
+                    for etat in [_etat_boutique(b)]
                 ],
             }
         )

@@ -44,7 +44,9 @@ passe provisoire. Donnez-lui ce mot de passe : il le changera à sa première co
 
 ## 4. Vendre
 
-1. **Caisse** : tapez deux lettres du produit ou scannez le code-barres, ajoutez au panier.
+1. **Caisse** : tapez deux lettres du produit, ou touchez l'icône de scan en haut et visez le
+   code-barres : le produit va droit au panier. Un code inconnu est signalé ; le gérant l'ajoute
+   dans la fiche du produit (même icône à côté du champ « Code-barres »).
 2. Pour un produit au kilo ou au litre, saisissez la quantité avec la virgule (ex. 1,5).
 3. **Encaisser** : espèces (la monnaie à rendre s'affiche), mobile money ou autre.
 4. **Remise** : jusqu'au plafond fixé par le gérant, le caissier la donne seul ; au-delà, le gérant
@@ -91,6 +93,12 @@ Le gérant voit sur l'accueil la carte **Aujourd'hui** : ventes, bénéfice esti
 hier. Le module **Tableau de bord** ajoute les 7 derniers jours, les meilleures ventes et les
 produits à commander. Ces chiffres demandent du réseau.
 
+Le module **À commander** (gérant, magasinier, comptable) dit quoi racheter pour tenir 7, 14 ou
+30 jours : rupture, urgent (le stock finira avant la livraison), à prévoir. La quantité conseillée
+vient des ventes des 4 dernières semaines et du délai de livraison du fournisseur. C'est une
+**estimation** : relisez-la avant de commander, surtout pour un produit marqué « estimation fragile »
+(peu de ventes).
+
 ## 9. Console web (gérant et comptable)
 
 Adresse donnée par l'équipe SuguPredict. Connectez-vous avec le même numéro et le même mot de passe,
@@ -101,6 +109,8 @@ puis choisissez la boutique.
 | Tableau de bord | La journée, comparée à hier, et les 7 derniers jours |
 | Ventes | Chiffre d'affaires par jour, semaine ou mois ; 10 produits les plus vendus en quantité et en FCFA |
 | Marges | Marge estimée par produit et par catégorie |
+| À commander | La même prévision que sur le téléphone, avec le coût estimé |
+| Import catalogue | Téléchargez le modèle, remplissez-le dans Excel, enregistrez en CSV, **Vérifier** puis **Importer** (gérant) |
 | Exports | Ventes, stock, dépenses en CSV (tableur) ou PDF |
 | Journal | Qui a fait quoi, quand : filtres par employé, action et période |
 | Employés | Ajouter, changer de rôle, désactiver (gérant) |

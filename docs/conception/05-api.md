@@ -45,7 +45,8 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | GET, POST | `/unites` | idem | SP-20 |
 | GET, POST | `/produits` | idem ; `?q=` recherche, `?categorie=`, `?sous_seuil=1`, `?archives=1` ; `id` et `stock_initial` facultatifs à la création | SP-21, SP-24, SP-44 |
 | GET, PATCH | `/produits/{id}` | idem ; changement de prix → audit ; `archive: true` retire le produit ; `version_base` signale un conflit | SP-22 |
-| POST | `/produits/import` | gérant (CSV) — P1 | SP-23 |
+| POST | `/produits/import` | `catalogue.modifier` ; formulaire `fichier` (CSV, 1 Mo, 2 000 lignes) ; `?essai=1` vérifie sans rien garder → `importes`, `erreurs[{ligne, nom, motif}]`, `categories_creees` | SP-23 |
+| GET | `/produits/import/modele.csv` | idem → modèle à remplir | SP-23 |
 | GET, POST, PATCH | `/fournisseurs` | gérant, magasinier | SP-46 |
 
 ## Ventes, clients, finance (E3, E5)
@@ -116,12 +117,26 @@ Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `
 | GET | `/rapports/ventes?du=&au=&pas=jour\|semaine\|mois` | gérant, comptable | SP-71 |
 | GET | `/rapports/top-produits?du=&au=` | gérant, comptable | SP-71 |
 | GET | `/rapports/marges?du=&au=` | gérant, comptable — P1 | SP-72 |
+| GET | `/rapports/reapprovisionnement?couverture=7` | `rapports.consulter` ou `receptions.enregistrer` ; couverture de 1 à 60 jours | sprint 6 |
 | GET | `/exports/{ventes\|stock\|depenses}.{csv\|pdf}?du=&au=` | gérant, comptable | SP-73 |
 | GET | `/audit?membre=&action=&objet=&du=&au=` | gérant, comptable ; `action` exacte ou préfixe terminé par « . » (`vente.`) ; paginé | SP-81 |
 | GET | `/audit/actions` · `/audit/membres` | gérant, comptable → valeurs des filtres de la console | SP-81 |
 
 Exports : CSV séparé par « ; » avec BOM (ouverture directe dans Excel), dernière ligne = avertissement ;
 PDF A4 avec l'avertissement en pied. Chaque export est inscrit au journal (`export.genere`).
+
+Import CSV : colonnes `nom;categorie;unite;prix_vente;prix_achat;stock_initial;seuil_minimum;code_barres`
+(`nom`, `unite`, `prix_vente` obligatoires), séparateur « ; », « , » ou tabulation, UTF-8 ou
+Windows-1252 (Excel), virgule décimale acceptée. L'unité se cherche par code ou libellé ; une
+catégorie inconnue est créée. Chaque ligne est appliquée seule : une ligne fausse est listée, les
+autres passent. Un import réel est inscrit au journal (`catalogue.importe`).
+
+Réapprovisionnement (première version, avant la prévision « IA » prévue après le pilote) : demande
+par jour = 0,6 × moyenne des 7 derniers jours + 0,4 × moyenne des 28 derniers jours (ventes
+annulées exclues, produit récent : moyenne sur son âge) ; délai = délai du fournisseur de la
+dernière réception, 3 jours sinon ; à commander = demande × (délai + couverture) − stock, arrondi à
+l'unité entière au-dessus si l'unité ne se fractionne pas. Statut `rupture`, `urgent` (stock épuisé
+avant la livraison), `a_prevoir` ou `suffisant` ; `confiance: faible` sous 7 jours de ventes.
 
 Chaque réponse de rapport porte `"avertissement": "Estimation de gestion, pas une comptabilité certifiée."`
 (SP-54).
@@ -133,7 +148,7 @@ expose `est_admin_plateforme`). Chaque action est inscrite au journal de la bout
 
 | Méthode | Route | Story |
 | --- | --- | --- |
-| GET | `/plateforme/boutiques?q=&statut=` (statut, membres, dernière synchro, ventes 7 j, essais finissant sous 7 j) | SP-90 |
+| GET | `/plateforme/boutiques?q=&statut=` (statut, membres, dernière synchro, ventes 7 j, `derniere_vente`, `jours_sans_vente`, essais finissant sous 7 j, `a_relancer` : boutiques actives ou en essai sans vente depuis 3 jours) | SP-90 |
 | GET | `/plateforme/boutiques/{id}` (+ membres et téléphones) | SP-90 |
 | POST | `/plateforme/boutiques/{id}/suspension` (`motif` obligatoire) · `/reactivation` | SP-91 |
 | POST | `/plateforme/boutiques/{id}/reinitialisation-gerant` → mot de passe provisoire, sessions du gérant révoquées | SP-91 |

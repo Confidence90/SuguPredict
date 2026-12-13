@@ -24,7 +24,13 @@ class EcranAccueil extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     if (session is! MembreConnecte) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final visibles = modules.where((m) => session.peut(m.permission)).toList();
+    final visibles = modules
+        .where(
+          (m) =>
+              session.peut(m.permission) ||
+              m.autresPermissions.any(session.peut),
+        )
+        .toList();
     final finEssai = session.boutique.finEssai;
     final verrou = ref.watch(verrouProvider);
     final synchro = ref.watch(synchroProvider);

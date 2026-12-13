@@ -27,6 +27,11 @@ Console → **Boutiques** : statut, gérant, nombre d'utilisateurs actifs, derni
 ventes des 7 derniers jours. Recherche par nom ou téléphone, filtre par statut. En haut, la liste
 des essais qui se terminent dans 7 jours ou moins.
 
+Le bloc **À appeler** liste les boutiques actives ou en essai qui n'ont enregistré **aucune vente
+depuis 3 jours** (ou jamais), avec le gérant et son numéro. Appelez-les : c'est souvent un
+téléphone en panne, un oubli de synchronisation ou une difficulté de prise en main. La colonne
+« Synchro » indique aussi « N j sans vente ».
+
 **Gérer** une boutique ouvre sa fiche :
 
 | Action | Effet | Journal |

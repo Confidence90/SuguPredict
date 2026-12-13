@@ -3,15 +3,16 @@ from django.http import HttpResponse
 from django.urls import path, re_path
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit.services import journaliser
-from boutiques.permissions import APermission
+from boutiques.permissions import APermission, membre_courant, role_autorise
 from commun.erreurs import ErreurMetier
 from commun.periodes import lire_jour, lire_periode
 
-from . import calculs, exports
+from . import calculs, exports, previsions
 
 PERIODE = [
     OpenApiParameter("du", str, description="AAAA-MM-JJ inclus (défaut : 30 jours avant `au`)"),
@@ -123,7 +124,51 @@ class ExportVue(APIView):
         return reponse
 
 
+class PeutPreparerCommandes(BasePermission):
+    """Gérant, comptable (rapports) et magasinier (réceptions) préparent les commandes."""
+
+    message = "Votre rôle ne permet pas cette action."
+
+    def has_permission(self, request, view):
+        membre = membre_courant(request)
+        return membre is not None and (
+            role_autorise(membre.role, "rapports.consulter")
+            or role_autorise(membre.role, "receptions.enregistrer")
+        )
+
+
+class ReapprovisionnementVue(VueRapport):
+    """Prévision de réapprovisionnement : quoi commander, combien, pour combien de jours."""
+
+    permission_classes = [PeutPreparerCommandes]
+
+    @extend_schema(
+        summary="Prévision de réapprovisionnement",
+        tags=["rapports"],
+        parameters=[
+            OpenApiParameter(
+                "couverture", int, description="Jours de vente à couvrir après la livraison (1-60)"
+            )
+        ],
+        responses=OpenApiTypes.OBJECT,
+    )
+    def get(self, request):
+        brut = request.query_params.get("couverture", previsions.COUVERTURE_PAR_DEFAUT)
+        try:
+            couverture = int(brut)
+        except (TypeError, ValueError):
+            couverture = 0
+        if not 1 <= couverture <= 60:
+            raise ErreurMetier("Couverture entre 1 et 60 jours.", "couverture_invalide")
+        return Response(previsions.reapprovisionnement(self.boutique, couverture))
+
+
 urlpatterns = [
+    path(
+        "rapports/reapprovisionnement",
+        ReapprovisionnementVue.as_view(),
+        name="reapprovisionnement",
+    ),
     path("rapports/tableau-de-bord", TableauDeBordVue.as_view(), name="tableau-de-bord"),
     path("rapports/ventes", VentesVue.as_view(), name="rapport-ventes"),
     path("rapports/top-produits", TopProduitsVue.as_view(), name="top-produits"),

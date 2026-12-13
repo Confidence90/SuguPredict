@@ -144,3 +144,14 @@ Le support SuguPredict (+223 90 11 70 51) est le numéro par défaut ;
 Une opération **refusée** par le serveur voit désormais son effet retiré du téléphone (stock,
 dette, produit créé ou modifié), une seule fois même si l'application et la tâche de fond
 reçoivent le refus.
+
+## Livré au sprint 6
+
+| Écran ou service | Stories |
+| --- | --- |
+| Scan du code-barres à la caméra (`mobile_scanner`, EAN-13/8, UPC, Code 128/39) : à la caisse le produit va au panier, dans la fiche produit le champ est rempli et un code déjà pris est signalé | SP-25 |
+| « À commander » : prévision de réapprovisionnement pour 7, 14 ou 30 jours, lue sur le serveur (gérant, magasinier, comptable) | sprint 6 |
+
+Le scan marche hors ligne (recherche du code dans la base du téléphone). La caméra est demandée à la
+première utilisation ; refusée, le code se tape à la main. La prévision demande le réseau.
+Dans les tests, `lecteurCodeBarresProvider` remplace la caméra.

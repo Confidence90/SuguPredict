@@ -325,4 +325,14 @@ class ApiSugupredict {
     final r = await dio.get('caisse/$jour');
     return RapportCaisse.fromJson(_json(r.data));
   });
+
+  /// Sprint 6 — Prévision de réapprovisionnement pour [couverture] jours.
+  Future<Reapprovisionnement> reapprovisionnement({int couverture = 7}) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'rapports/reapprovisionnement',
+          queryParameters: {'couverture': couverture},
+        );
+        return Reapprovisionnement.fromJson(_json(r.data));
+      });
 }

@@ -142,6 +142,29 @@ def _texte(valeur):
     return None if valeur is None else str(valeur)
 
 
+JOURS_AVANT_RELANCE = 3
+
+
+def jours_sans_vente(boutique, derniere_vente, maintenant=None) -> int:
+    """Jours depuis la dernière vente, ou depuis la création si aucune vente."""
+    maintenant = maintenant or timezone.now()
+    reference = derniere_vente or boutique.cree_le
+    return max(0, (maintenant - reference).days)
+
+
+def a_relancer(boutiques, maintenant=None):
+    """Boutiques à appeler : ouvertes depuis 3 jours au moins et sans vente depuis 3 jours
+    (mesure du backlog contre l'abandon après l'installation). `boutiques` doit porter
+    l'annotation `derniere_vente`."""
+    maintenant = maintenant or timezone.now()
+    seuil = maintenant - timedelta(days=JOURS_AVANT_RELANCE)
+    candidates = boutiques.exclude(statut=Boutique.Statut.SUSPENDUE).filter(cree_le__lte=seuil)
+    return sorted(
+        (b for b in candidates if b.derniere_vente is None or b.derniere_vente <= seuil),
+        key=lambda b: -jours_sans_vente(b, b.derniere_vente, maintenant),
+    )
+
+
 def essais_bientot_finis(aujourd_hui=None):
     """Boutiques en essai dont l'essai finit dans 7 jours ou moins (déjà fini compris)."""
     aujourd_hui = aujourd_hui or timezone.localdate()

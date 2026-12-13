@@ -276,3 +276,93 @@ Uri? lienSupport(
       'Boutique : $boutiqueNom\nIdentifiant : $boutiqueId';
   return Uri.https('wa.me', '/$chiffres', {'text': texte});
 }
+
+/// Sprint 6 — Une ligne de la prévision de réapprovisionnement (estimation simple).
+class ProduitACommander {
+  const ProduitACommander({
+    required this.produitId,
+    required this.nom,
+    required this.unite,
+    required this.quantite,
+    required this.demandeJour,
+    required this.joursRestants,
+    required this.fournisseur,
+    required this.delaiJours,
+    required this.aCommander,
+    required this.coutEstime,
+    required this.statut,
+    required this.confianceFaible,
+  });
+
+  factory ProduitACommander.fromJson(Map<String, dynamic> j) =>
+      ProduitACommander(
+        produitId: j['produit'] as String,
+        nom: j['nom'] as String,
+        unite: (j['unite'] as String?) ?? '',
+        quantite: lireQuantite('${j['quantite']}') ?? 0,
+        demandeJour: lireQuantite('${j['demande_jour']}') ?? 0,
+        joursRestants: (j['jours_restants'] as num?)?.toInt(),
+        fournisseur: j['fournisseur'] as String?,
+        delaiJours: (j['delai_jours'] as num).toInt(),
+        aCommander: lireQuantite('${j['a_commander']}') ?? 0,
+        coutEstime: (j['cout_estime'] as num).toInt(),
+        statut: j['statut'] as String,
+        confianceFaible: j['confiance'] == 'faible',
+      );
+
+  final String produitId;
+  final String nom;
+  final String unite;
+
+  /// Quantités en millièmes.
+  final int quantite;
+  final int demandeJour;
+  final int? joursRestants;
+  final String? fournisseur;
+  final int delaiJours;
+  final int aCommander;
+  final int coutEstime;
+
+  /// rupture, urgent, a_prevoir ou suffisant.
+  final String statut;
+  final bool confianceFaible;
+}
+
+class Reapprovisionnement {
+  const Reapprovisionnement({
+    required this.couvertureJours,
+    required this.produits,
+    required this.nombreACommander,
+    required this.ruptures,
+    required this.coutEstime,
+    required this.methode,
+    required this.avertissement,
+  });
+
+  factory Reapprovisionnement.fromJson(Map<String, dynamic> j) {
+    final resume = j['resume'] as Map<String, dynamic>;
+    return Reapprovisionnement(
+      couvertureJours: (j['couverture_jours'] as num).toInt(),
+      produits: [
+        for (final p in j['produits'] as List)
+          ProduitACommander.fromJson(p as Map<String, dynamic>),
+      ],
+      nombreACommander: (resume['a_commander'] as num).toInt(),
+      ruptures: (resume['ruptures'] as num).toInt(),
+      coutEstime: (resume['cout_estime'] as num).toInt(),
+      methode: (j['methode'] as String?) ?? '',
+      avertissement: (j['avertissement'] as String?) ?? '',
+    );
+  }
+
+  final int couvertureJours;
+  final List<ProduitACommander> produits;
+  final int nombreACommander;
+  final int ruptures;
+  final int coutEstime;
+  final String methode;
+  final String avertissement;
+
+  List<ProduitACommander> get aCommander =>
+      produits.where((p) => p.statut != 'suffisant').toList();
+}

@@ -66,6 +66,8 @@ flowchart TD
 | M20 | Employés | Gérant | Liste, ajout, rôle, PIN, désactivation | SP-12, SP-15 | S1 / S2 |
 | M21 | Opérations à vérifier | Gérant | Opérations rejetées par le serveur, motif, auteur | SP-64 | S4 |
 | M22 | Aide | Tous | Bouton WhatsApp support (avec identifiant boutique), guide | SP-102 | S5 |
+| M23 | Scan du code-barres | Caissier, gérant | Caméra depuis la caisse (ajout au panier) et la fiche produit (remplit le code) | SP-25 | S6 |
+| M24 | À commander | Gérant, magasinier, comptable | Prévision pour 7, 14 ou 30 jours : statut, quantité conseillée, coût estimé, méthode | — | S6 |
 
 ## Écrans de la console web
 
@@ -80,6 +82,8 @@ flowchart TD
 | A01 | Boutiques (admin plateforme) | Admin | SP-90, SP-91 | S5 |
 | A02 | Essais et abonnements | Admin | SP-92 | S5 |
 | A03 | Indicateurs du pilote | Admin, PO | SP-100 | S5 |
+| W07 | Import du catalogue (CSV) | Gérant | SP-23 | S6 |
+| W08 | À commander | Gérant, comptable | — | S6 |
 
 Livré au sprint 5 : la console (`admin-web/`) ajoute une rubrique **Marges** (SP-72), un écran de
 changement du mot de passe provisoire et, dans l'espace plateforme, **Comptes à activer**
@@ -87,6 +91,10 @@ changement du mot de passe provisoire et, dans l'espace plateforme, **Comptes à
 la réinitialisation de l'accès du gérant et l'essai / abonnement. Sur le téléphone, le gérant a aussi
 un tableau de bord (carte « Aujourd'hui » sur l'accueil et écran détaillé) et l'assistant
 « Premiers pas » (SP-101).
+
+Livré au sprint 6 : W07 (modèle à télécharger, vérification à blanc, puis import ; les lignes
+refusées sont listées avec leur motif), W08 et M24 (prévision « À commander »), M23 (scan), et sur
+A01 le bloc « À appeler » : boutiques sans vente depuis 3 jours, avec le gérant et son numéro.
 
 ## Parcours détaillé : vente à crédit hors ligne (démonstration du sprint 3)
 

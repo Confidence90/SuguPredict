@@ -68,6 +68,7 @@ describe('connexion et espaces', () => {
       'Tableau de bord',
       'Ventes',
       'Marges',
+      'À commander',
       'Exports',
       'Journal',
       'Employés',
@@ -198,6 +199,8 @@ describe('espace plateforme', () => {
     membres_actifs: 3,
     derniere_synchro: '2026-12-13T09:00:00Z',
     ventes_7j: { nombre: 42, total: 380000 },
+    derniere_vente: '2026-12-09T09:00:00Z',
+    jours_sans_vente: 4,
   }
 
   it('liste les boutiques, signale les essais finissants et réinitialise l’accès du gérant', async () => {
@@ -207,6 +210,9 @@ describe('espace plateforme', () => {
       'GET plateforme/boutiques': {
         resultats: [BOUTIQUE],
         essais_bientot_finis: [{ id: 'b1', nom: 'Boutique Awa', fin_essai: '2026-12-18' }],
+        a_relancer: [
+          { id: 'b1', nom: 'Boutique Awa', gerant: { nom: 'Awa Traoré', telephone: '+22370000001' }, jours_sans_vente: 4 },
+        ],
       },
       'GET plateforme/boutiques/b1': {
         ...BOUTIQUE,
@@ -224,6 +230,8 @@ describe('espace plateforme', () => {
     demarrer()
     expect(await screen.findByText(/Essais qui se terminent/)).toBeInTheDocument()
     expect(screen.getByText('fin dans 5 j')).toBeInTheDocument()
+    expect(screen.getByText(/À appeler/)).toBeInTheDocument()
+    expect(screen.getByText(/4 jour\(s\) sans vente · Awa Traoré, \+22370000001/)).toBeInTheDocument()
 
     await u.click(screen.getByRole('button', { name: 'Gérer' }))
     const fiche = await screen.findByRole('dialog')

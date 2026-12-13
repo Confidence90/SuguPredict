@@ -221,6 +221,15 @@ class BaseLocale extends _$BaseLocale {
     return requete.watch();
   }
 
+  /// SP-25 — Produit actif dont le code-barres est exactement [code].
+  Future<Produit?> produitParCodeBarres(String code) =>
+      (select(produits)
+            ..where(
+              (p) => p.archive.equals(false) & p.codeBarres.equals(code.trim()),
+            )
+            ..limit(1))
+          .getSingleOrNull();
+
   Future<Produit?> produit(String id) =>
       (select(produits)..where((p) => p.id.equals(id))).getSingleOrNull();
 

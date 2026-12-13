@@ -12,12 +12,16 @@ class Module {
     required this.permission,
     this.route,
     this.sprint,
+    this.autresPermissions = const [],
   });
 
   final String cle;
   final String titre;
   final IconData icone;
   final String permission;
+
+  /// Le module est aussi visible avec l'une de ces permissions.
+  final List<String> autresPermissions;
 
   /// Écran disponible ; null tant que le module n'est pas livré.
   final String? route;
@@ -96,6 +100,14 @@ const modules = <Module>[
     icone: Icons.bar_chart,
     permission: Droit.rapportsConsulter,
     route: Routes.tableauDeBord,
+  ),
+  Module(
+    cle: 'commandes',
+    titre: 'À commander',
+    icone: Icons.shopping_cart_checkout,
+    permission: Droit.rapportsConsulter,
+    autresPermissions: [Droit.receptionsEnregistrer],
+    route: Routes.aCommander,
   ),
   Module(
     cle: 'rejets',

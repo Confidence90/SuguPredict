@@ -10,6 +10,7 @@ import '../features/aide/ecran_aide.dart';
 import '../features/cloture/ecran_cloture.dart';
 import '../features/depenses/ecran_depenses.dart';
 import '../features/rapports/ecran_tableau_de_bord.dart';
+import '../features/rapports/ecran_a_commander.dart';
 import '../features/dettes/ecran_dettes.dart';
 import '../features/rejets/ecran_rejets.dart';
 import '../features/stock/ecran_inventaire.dart';
@@ -68,6 +69,7 @@ abstract final class Routes {
   static const tableauDeBord = '/accueil/rapports';
   static const cloture = '/accueil/cloture';
   static const aide = '/accueil/aide';
+  static const aCommander = '/accueil/a-commander';
   static const catalogue = '/catalogue';
   static const produits = '/catalogue/produits';
   static const nouveauProduit = '/catalogue/produits/nouveau';
@@ -135,6 +137,11 @@ String? redirection(EtatSession session, String emplacement) {
         if (emplacement.startsWith(prefixe) && !session.peut(droit)) {
           return Routes.accueil;
         }
+      }
+      if (emplacement.startsWith(Routes.aCommander) &&
+          !session.peut(Droit.rapportsConsulter) &&
+          !session.peut(Droit.receptionsEnregistrer)) {
+        return Routes.accueil;
       }
       return null;
   }
@@ -268,6 +275,10 @@ final routeurProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: 'cloture', builder: (_, _) => const EcranCloture()),
           GoRoute(path: 'aide', builder: (_, _) => const EcranAide()),
+          GoRoute(
+            path: 'a-commander',
+            builder: (_, _) => const EcranACommander(),
+          ),
         ],
       ),
       GoRoute(

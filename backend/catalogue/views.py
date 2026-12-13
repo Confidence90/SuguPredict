@@ -1,14 +1,20 @@
 from django.db import transaction
 from django.db.models import F, Q
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from audit.services import journaliser
 from boutiques.permissions import APermission
+from commun.erreurs import ErreurMetier
 from commun.vues import VueBoutiqueMixin
 from sync.models import noter_changement
 
+from . import import_csv
 from .models import Categorie, Produit, Unite
 from .serializers import CategorieSerializer, ProduitSerializer, UniteSerializer
 from .services import sauver_produit
@@ -127,3 +133,41 @@ class ProduitViewSet(VueReferentiel):
 
     def perform_update(self, serializer):
         sauver_produit(self.request.user.membre, serializer)
+
+
+class ImportVue(APIView):
+    """SP-23 — Import d'un fichier CSV (`fichier`) ; `essai=1` valide sans rien enregistrer."""
+
+    permission_classes = [APermission("catalogue.modifier")]
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(
+        summary="Importer le catalogue (CSV)",
+        tags=["catalogue"],
+        parameters=[OpenApiParameter("essai", OpenApiTypes.BOOL, description="Essai à blanc")],
+        request={
+            "multipart/form-data": {
+                "type": "object",
+                "properties": {"fichier": {"type": "string", "format": "binary"}},
+            }
+        },
+        responses=OpenApiTypes.OBJECT,
+    )
+    def post(self, request):
+        fichier = request.FILES.get("fichier")
+        if fichier is None:
+            raise ErreurMetier("Joignez le fichier CSV.", "fichier_manquant")
+        if fichier.size > import_csv.TAILLE_MAX:
+            raise ErreurMetier("Fichier trop gros (1 Mo au plus).", "fichier_trop_gros")
+        essai = request.query_params.get("essai") in ("1", "true")
+        return Response(import_csv.importer(request.user.membre, fichier.read(), essai=essai))
+
+
+class ModeleImportVue(APIView):
+    permission_classes = [APermission("catalogue.modifier")]
+
+    @extend_schema(summary="Modèle CSV d'import", tags=["catalogue"], responses=OpenApiTypes.BINARY)
+    def get(self, request):
+        reponse = HttpResponse(import_csv.modele_csv(), content_type="text/csv; charset=utf-8")
+        reponse["Content-Disposition"] = 'attachment; filename="modele-catalogue.csv"'
+        return reponse

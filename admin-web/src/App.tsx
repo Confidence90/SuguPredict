@@ -7,6 +7,8 @@ import { Journal } from './pages/Journal'
 import { Marges } from './pages/Marges'
 import { MotDePasse } from './pages/MotDePasse'
 import { Boutiques, ComptesEnAttente, IndicateursPilote } from './pages/Plateforme'
+import { Commandes } from './pages/Commandes'
+import { ImportCatalogue } from './pages/ImportCatalogue'
 import { TableauDeBord } from './pages/TableauDeBord'
 import { Ventes } from './pages/Ventes'
 import { ROLES } from './format'
@@ -24,6 +26,8 @@ const RUBRIQUES_BOUTIQUE: Rubrique[] = [
   { chemin: 'tableau-de-bord', titre: 'Tableau de bord', permission: 'rapports.consulter', page: () => <TableauDeBord /> },
   { chemin: 'ventes', titre: 'Ventes', permission: 'rapports.consulter', page: () => <Ventes /> },
   { chemin: 'marges', titre: 'Marges', permission: 'rapports.consulter', page: () => <Marges /> },
+  { chemin: 'commandes', titre: 'À commander', permission: 'rapports.consulter', page: () => <Commandes /> },
+  { chemin: 'import', titre: 'Importer le catalogue', permission: 'catalogue.modifier', page: () => <ImportCatalogue /> },
   { chemin: 'exports', titre: 'Exports', permission: 'exports.generer', page: () => <Exports /> },
   { chemin: 'journal', titre: 'Journal', permission: 'audit.consulter', page: () => <Journal /> },
   { chemin: 'employes', titre: 'Employés', permission: 'membres.gerer', page: () => <Employes /> },

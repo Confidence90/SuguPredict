@@ -18,6 +18,8 @@ interface EtatBoutique {
   membres_actifs: number
   derniere_synchro: string | null
   ventes_7j: { nombre: number; total: number }
+  derniere_vente: string | null
+  jours_sans_vente: number
 }
 
 interface Detail extends EtatBoutique {
@@ -34,7 +36,11 @@ export function Boutiques() {
   const [choisie, setChoisie] = useState<string | null>(null)
   const liste = useDonnees(
     () =>
-      appel<{ resultats: EtatBoutique[]; essais_bientot_finis: { id: string; nom: string; fin_essai: string }[] }>(
+      appel<{
+        resultats: EtatBoutique[]
+        essais_bientot_finis: { id: string; nom: string; fin_essai: string }[]
+        a_relancer: { id: string; nom: string; gerant: { nom: string; telephone: string } | null; jours_sans_vente: number }[]
+      }>(
         'plateforme/boutiques',
         { parametres: { q: recherche, statut } },
       ),
@@ -49,6 +55,22 @@ export function Boutiques() {
         <div className="encadre" role="status">
           <strong>Essais qui se terminent dans 7 jours ou moins :</strong>{' '}
           {l.essais_bientot_finis.map((b) => `${b.nom} (${date(b.fin_essai)})`).join(', ')}
+        </div>
+      )}
+      {l && l.a_relancer.length > 0 && (
+        <div className="encadre" role="status">
+          <strong>À appeler : aucune vente depuis 3 jours ou plus.</strong>
+          <ul>
+            {l.a_relancer.map((b) => (
+              <li key={b.id}>
+                <button type="button" className="lien" onClick={() => setChoisie(b.id)}>
+                  {b.nom}
+                </button>{' '}
+                · {b.jours_sans_vente} jour(s) sans vente
+                {b.gerant && ` · ${b.gerant.nom}, ${b.gerant.telephone}`}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <div className="barre-filtres">
@@ -102,7 +124,12 @@ export function Boutiques() {
                   <div className="discret">{b.gerant?.telephone}</div>
                 </td>
                 <td className="nombre">{b.membres_actifs}</td>
-                <td>{b.derniere_synchro ? dateHeure(b.derniere_synchro) : 'jamais'}</td>
+                <td>
+                  {b.derniere_synchro ? dateHeure(b.derniere_synchro) : 'jamais'}
+                  <div className="discret">
+                    {b.derniere_vente ? `${b.jours_sans_vente} j sans vente` : 'aucune vente'}
+                  </div>
+                </td>
                 <td className="nombre">
                   {b.ventes_7j.nombre}
                   <div className="discret">{fcfa(b.ventes_7j.total)}</div>

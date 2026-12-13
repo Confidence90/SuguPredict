@@ -75,6 +75,8 @@ async function rafraichir(): Promise<boolean> {
 export interface Options {
   methode?: 'GET' | 'POST' | 'PATCH'
   corps?: unknown
+  /** Envoi multipart (fichier) : le navigateur pose lui-même l'en-tête Content-Type. */
+  formulaire?: FormData
   parametres?: Record<string, string | number | undefined | null>
   sansJeton?: boolean
 }
@@ -95,10 +97,10 @@ async function envoyer(chemin: string, options: Options, essai = 0): Promise<Res
     r = await fetch(url(chemin, options.parametres), {
       method: options.methode ?? 'GET',
       headers: {
-        ...(options.corps !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.corps !== undefined && !options.formulaire ? { 'Content-Type': 'application/json' } : {}),
         ...(jetons ? { Authorization: `Bearer ${jetons.acces}` } : {}),
       },
-      body: options.corps !== undefined ? JSON.stringify(options.corps) : undefined,
+      body: options.formulaire ?? (options.corps !== undefined ? JSON.stringify(options.corps) : undefined),
     })
   } catch {
     throw new ErreurApi(0, 'reseau', 'Serveur injoignable. Vérifiez la connexion.')

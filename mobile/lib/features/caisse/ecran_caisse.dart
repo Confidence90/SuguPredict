@@ -11,6 +11,7 @@ import '../../state/catalogue.dart';
 import '../../state/donnees.dart';
 import '../../state/panier.dart';
 import '../catalogue/widgets_catalogue.dart';
+import '../scan/scanner.dart';
 import 'quantite.dart';
 
 /// M06 — Caisse : recherche locale dès 2 lettres, hors ligne (SP-24), ajout au panier (SP-30).
@@ -52,6 +53,24 @@ class _EcranCaisseState extends ConsumerState<EcranCaisse> {
     setState(() => _texte = '');
   }
 
+  /// SP-25 — Le produit scanné va droit au panier ; un code inconnu est signalé.
+  Future<void> _scanner() async {
+    final code = await ref.read(lecteurCodeBarresProvider)(context);
+    if (code == null || !mounted) return;
+    final produit = await ref
+        .read(baseLocaleProvider)
+        .produitParCodeBarres(code);
+    if (!mounted) return;
+    if (produit == null) {
+      afficherErreurTexte(
+        context,
+        'Aucun produit avec le code $code. Le gérant peut le saisir dans la fiche produit.',
+      );
+      return;
+    }
+    await _ajouter(produit, ref.read(unitesParIdProvider)[produit.uniteId]);
+  }
+
   Future<void> _envoyer() async {
     try {
       await ref.read(synchroProvider.notifier).lancer();
@@ -69,7 +88,17 @@ class _EcranCaisseState extends ConsumerState<EcranCaisse> {
     final synchro = ref.watch(synchroProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Caisse')),
+      appBar: AppBar(
+        title: const Text('Caisse'),
+        actions: [
+          IconButton(
+            key: const ValueKey('scanner-caisse'),
+            tooltip: 'Scanner un code-barres',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanner,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (enAttente > 0)

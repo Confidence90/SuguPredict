@@ -13,6 +13,7 @@ import '../../domain/permissions.dart';
 import '../../state/catalogue.dart';
 import '../../state/donnees.dart';
 import '../../state/session.dart';
+import '../scan/scanner.dart';
 import 'dialogues.dart';
 
 /// M16 — Fiche produit : création en moins d'une minute (SP-21) ou modification (SP-22).
@@ -86,6 +87,23 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
   Membre? get _membre {
     final session = ref.read(sessionProvider);
     return session is MembreConnecte ? session.membre : null;
+  }
+
+  /// SP-25 — Remplit le code-barres avec la caméra et signale un code déjà pris.
+  Future<void> _scanner() async {
+    final code = await ref.read(lecteurCodeBarresProvider)(context);
+    if (code == null || !mounted) return;
+    final existant = await ref
+        .read(baseLocaleProvider)
+        .produitParCodeBarres(code);
+    if (!mounted) return;
+    setState(() => _codeBarres.text = code);
+    if (existant != null && existant.id != _produit?.id) {
+      afficherErreurTexte(
+        context,
+        'Ce code est déjà celui de « ${existant.nom} ».',
+      );
+    }
   }
 
   Future<void> _enregistrer() async {
@@ -314,8 +332,14 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
                   TextFormField(
                     controller: _codeBarres,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Code-barres (facultatif)',
+                      suffixIcon: IconButton(
+                        key: const ValueKey('scanner-produit'),
+                        tooltip: 'Scanner avec la caméra',
+                        icon: const Icon(Icons.qr_code_scanner),
+                        onPressed: _scanner,
+                      ),
                     ),
                   ),
                   if (_produit != null && !peutChangerPrix)
