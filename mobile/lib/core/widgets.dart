@@ -33,13 +33,15 @@ class BoutonPrincipal extends StatelessWidget {
   const BoutonPrincipal({
     super.key,
     required this.libelle,
-    required this.enCours,
+    this.enCours = false,
     required this.onPressed,
   });
 
   final String libelle;
   final bool enCours;
-  final VoidCallback onPressed;
+
+  /// Null : bouton grisé.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

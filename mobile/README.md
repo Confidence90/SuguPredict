@@ -101,3 +101,18 @@ Limites connues :
 - la modification du catalogue hors ligne reste réservée au mode connecté ;
 - l'envoi en arrière-plan quand l'application est fermée (WorkManager) n'est pas fait : la file
   repart à la réouverture.
+
+## Livré au sprint 4
+
+| Écran ou service | Stories |
+| --- | --- |
+| Stock : produits sous le seuil en premier avec la quantité à commander, valeur au prix d'achat moyen, totale et par catégorie (calculée sur le téléphone) | SP-44, SP-45 |
+| Fiche stock d'un produit : ajustement avec motif (casse, péremption, vol, erreur, autre) et historique des mouvements (en ligne) | SP-41, SP-43 |
+| Inventaire guidé : choix des rayons, comptage gardé sur le téléphone (reprise), écarts estimés en quantité et en FCFA ; le gérant valide sur place, ou plus tard les comptages reçus d'autres téléphones | SP-42 |
+| Dettes clients : par montant ou par ancienneté, fiche client, remboursement avec reçu texte partageable | SP-51, SP-52 |
+| Dépenses du mois : ajout, modification, suppression (gérant), visibles hors ligne tant qu'elles attendent l'envoi | SP-50 |
+| Opérations à vérifier : refus du serveur avec motif et auteur (boutique entière en ligne, ce téléphone hors ligne) | SP-64 |
+| Indicateur de synchronisation : hors ligne, opérations en attente, dernière synchronisation réussie avec la date si elle n'est pas du jour | SP-64 |
+
+Les providers en erreur ne sont plus réessayés automatiquement : hors ligne, l'écran l'indique
+tout de suite et la synchronisation garde ses propres réessais.

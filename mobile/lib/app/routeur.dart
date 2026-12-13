@@ -6,6 +6,12 @@ import '../data/ventes/service_vente.dart';
 import '../domain/etat_session.dart';
 import '../domain/permissions.dart';
 import '../domain/ventes.dart';
+import '../features/depenses/ecran_depenses.dart';
+import '../features/dettes/ecran_dettes.dart';
+import '../features/rejets/ecran_rejets.dart';
+import '../features/stock/ecran_inventaire.dart';
+import '../features/stock/ecran_produit_stock.dart';
+import '../features/stock/ecran_stock.dart';
 import '../features/reception/ecran_reception.dart';
 import '../features/ventes/ecran_detail_vente.dart';
 import '../features/ventes/ecran_historique.dart';
@@ -51,6 +57,11 @@ abstract final class Routes {
   static const ventes = '/accueil/ventes';
   static const detailVente = '/accueil/ventes/detail';
   static const reception = '/accueil/reception';
+  static const stock = '/accueil/stock';
+  static const inventaire = '/accueil/inventaire';
+  static const dettes = '/accueil/dettes';
+  static const depenses = '/accueil/depenses';
+  static const rejets = '/accueil/rejets';
   static const catalogue = '/catalogue';
   static const produits = '/catalogue/produits';
   static const nouveauProduit = '/catalogue/produits/nouveau';
@@ -64,6 +75,11 @@ const _droitsParRoute = {
   Routes.caisse: Droit.ventesEnregistrer,
   Routes.ventes: Droit.ventesEnregistrer,
   Routes.reception: Droit.receptionsEnregistrer,
+  Routes.stock: Droit.catalogueConsulter,
+  Routes.inventaire: Droit.inventairesCompter,
+  Routes.dettes: Droit.ventesCredit,
+  Routes.depenses: Droit.depensesEnregistrer,
+  Routes.rejets: Droit.auditConsulter,
   Routes.catalogue: Droit.catalogueModifier,
 };
 
@@ -202,6 +218,42 @@ final routeurProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: 'reception', builder: (_, _) => const EcranReception()),
+          GoRoute(
+            path: 'stock',
+            builder: (_, _) => const EcranStock(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, etat) =>
+                    EcranProduitStock(produitId: etat.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'inventaire',
+            builder: (_, _) => const EcranInventaire(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, etat) => EcranInventaireServeur(
+                  inventaireId: etat.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'dettes',
+            builder: (_, _) => const EcranDettes(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, etat) =>
+                    EcranClientDette(clientId: etat.pathParameters['id']!),
+              ),
+            ],
+          ),
+          GoRoute(path: 'depenses', builder: (_, _) => const EcranDepenses()),
+          GoRoute(path: 'rejets', builder: (_, _) => const EcranRejets()),
         ],
       ),
       GoRoute(

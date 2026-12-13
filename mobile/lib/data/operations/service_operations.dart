@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/quantites.dart';
 import '../../domain/modeles.dart';
+import '../../domain/panier.dart';
+import '../../domain/stock.dart';
 import '../local/base_locale.dart';
 import '../ventes/service_vente.dart';
 
@@ -152,4 +154,116 @@ class ServiceOperations {
       'motif': motif.trim(),
     }, () async {});
   }
+
+  /// SP-41 — Ajustement : quantité signée (négative pour une perte), motif obligatoire.
+  Future<String> ajusterStock(
+    Membre membre, {
+    required String produitId,
+    required int quantite,
+    required MotifAjustement motif,
+    String note = '',
+  }) {
+    if (quantite == 0) throw ArgumentError('Quantité nulle');
+    if (motif == MotifAjustement.autre && note.trim().length < 3) {
+      throw ArgumentError('Précisez le motif');
+    }
+    return _enregistrer(
+      membre,
+      'stock.ajuster',
+      {
+        'ajustement_id': _uuid.v4(),
+        'produit_id': produitId,
+        'quantite': quantiteApi(quantite),
+        'motif': motif.code,
+        'note': note.trim(),
+      },
+      () => base.customUpdate(
+        'UPDATE produits SET stock = stock + ? WHERE id = ?',
+        variables: [Variable.withInt(quantite), Variable.withString(produitId)],
+        updates: {base.produits},
+      ),
+    );
+  }
+
+  /// SP-52 — Remboursement d'un client : sa dette baisse tout de suite sur le téléphone.
+  Future<String> enregistrerRemboursement(
+    Membre membre, {
+    required String clientId,
+    required int montant,
+    ModeReglement mode = ModeReglement.especes,
+  }) {
+    if (montant <= 0) throw ArgumentError('Montant invalide');
+    return _enregistrer(
+      membre,
+      'remboursement.enregistrer',
+      {
+        'remboursement_id': _uuid.v4(),
+        'client_id': clientId,
+        'montant': montant,
+        'mode': mode.code,
+      },
+      () => base.customUpdate(
+        'UPDATE clients SET solde = solde - ? WHERE id = ?',
+        variables: [Variable.withInt(montant), Variable.withString(clientId)],
+        updates: {base.clients},
+      ),
+    );
+  }
+
+  /// SP-50 — Dépense nouvelle (sans [id]) ou modifiée ; `archive: true` la supprime.
+  Future<String> enregistrerDepense(
+    Membre membre, {
+    String? id,
+    String? categorie,
+    int? montant,
+    DateTime? date,
+    String? note,
+    bool? archive,
+  }) {
+    if (id == null && (categorie == null || montant == null || date == null)) {
+      throw ArgumentError('Dépense incomplète');
+    }
+    if (montant != null && montant <= 0) {
+      throw ArgumentError('Montant invalide');
+    }
+    return _enregistrer(membre, 'depense.enregistrer', {
+      'id': id ?? _uuid.v4(),
+      'categorie': ?categorie,
+      'montant': ?montant,
+      if (date != null)
+        'date':
+            '${date.year.toString().padLeft(4, '0')}-'
+            '${date.month.toString().padLeft(2, '0')}-'
+            '${date.day.toString().padLeft(2, '0')}',
+      'note': ?note?.trim(),
+      'archive': ?archive,
+    }, () async {});
+  }
+
+  /// SP-42 — Envoi du comptage ; le gérant peut valider dans la foulée.
+  Future<void> envoyerInventaire(
+    Membre membre,
+    BrouillonInventaire brouillon, {
+    bool valider = false,
+  }) async {
+    await _enregistrer(membre, 'inventaire.compter', {
+      'inventaire_id': brouillon.id,
+      'categories': [
+        for (final c in brouillon.categories)
+          if (c != 'null') c,
+      ],
+      'lignes': [
+        for (final e in brouillon.comptes.entries)
+          {'produit_id': e.key, 'quantite_comptee': quantiteApi(e.value)},
+      ],
+    }, () async {});
+    if (valider) {
+      await _enregistrer(membre, 'inventaire.valider', {
+        'inventaire_id': brouillon.id,
+      }, () async {});
+    }
+  }
+
+  /// Nouvel identifiant d'inventaire, créé sur le téléphone.
+  String nouvelIdentifiant() => _uuid.v4();
 }

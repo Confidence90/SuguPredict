@@ -15,6 +15,10 @@ abstract final class Droit {
   static const fournisseursGerer = 'fournisseurs.gerer';
   static const receptionsEnregistrer = 'receptions.enregistrer';
   static const inventairesCompter = 'inventaires.compter';
+  static const inventairesValider = 'inventaires.valider';
+  static const stockAjuster = 'stock.ajuster';
+  static const remboursementsEnregistrer = 'remboursements.enregistrer';
+  static const auditConsulter = 'audit.consulter';
   static const depensesEnregistrer = 'depenses.enregistrer';
   static const caisseCloturer = 'caisse.cloturer';
   static const rapportsConsulter = 'rapports.consulter';

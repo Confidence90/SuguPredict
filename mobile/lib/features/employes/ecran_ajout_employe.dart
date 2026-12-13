@@ -84,6 +84,7 @@ class _EcranAjoutEmployeState extends ConsumerState<EcranAjoutEmploye> {
                   : null,
             ),
             DropdownButtonFormField<Role>(
+              isExpanded: true,
               initialValue: _role,
               decoration: const InputDecoration(labelText: 'Rôle'),
               items: [

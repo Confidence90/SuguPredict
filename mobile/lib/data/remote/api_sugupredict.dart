@@ -1,3 +1,4 @@
+import '../../domain/gestion.dart';
 import '../../domain/modeles.dart';
 import '../../domain/ventes.dart';
 import 'client_api.dart';
@@ -260,4 +261,49 @@ class ApiSugupredict {
             .map((v) => VenteHistorique.fromJson(v as Map<String, dynamic>))
             .toList();
       });
+
+  // --- Sprint 4 : stock, inventaires, dépenses, rejets -------------------------------------
+
+  List<Map<String, dynamic>> _resultats(dynamic donnees) =>
+      (_json(donnees)['resultats'] as List).cast<Map<String, dynamic>>();
+
+  /// SP-43 — Mouvements d'un produit, du plus récent au plus ancien.
+  Future<List<Mouvement>> mouvements(String produitId) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'produits/$produitId/mouvements',
+          queryParameters: {'taille': 200},
+        );
+        return _resultats(r.data).map(Mouvement.fromJson).toList();
+      });
+
+  Future<List<InventaireServeur>> inventaires() => _client.appel((dio) async {
+    final r = await dio.get('inventaires', queryParameters: {'taille': 50});
+    return _resultats(r.data).map(InventaireServeur.fromJson).toList();
+  });
+
+  Future<InventaireServeur> inventaire(String id) => _client.appel((dio) async {
+    final r = await dio.get('inventaires/$id');
+    return InventaireServeur.fromJson(_json(r.data));
+  });
+
+  Future<InventaireServeur> validerInventaire(String id) =>
+      _client.appel((dio) async {
+        final r = await dio.post('inventaires/$id/validation');
+        return InventaireServeur.fromJson(_json(r.data));
+      });
+
+  Future<List<Depense>> depenses({required String du, required String au}) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'depenses',
+          queryParameters: {'du': du, 'au': au, 'taille': 200},
+        );
+        return _resultats(r.data).map((j) => Depense.fromJson(j)).toList();
+      });
+
+  Future<List<Rejet>> rejets() => _client.appel((dio) async {
+    final r = await dio.get('sync/rejets', queryParameters: {'taille': 100});
+    return _resultats(r.data).map(Rejet.fromJson).toList();
+  });
 }

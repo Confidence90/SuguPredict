@@ -141,6 +141,7 @@ class _EcranReceptionState extends ConsumerState<EcranReception> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   // La clé suit la sélection : un fournisseur créé ici s'affiche aussitôt.
                   key: ValueKey('choix-fournisseur-$choisi'),
                   initialValue: choisi,

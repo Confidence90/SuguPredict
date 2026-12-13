@@ -113,7 +113,26 @@ class EcranAccueil extends ConsumerWidget {
   }
 }
 
-/// Indicateur discret de synchronisation (SP-64, version simple du sprint 2).
+/// « À jour · 10:41 » si rien n'attend ; sinon « Dernière synchro 10:41 », avec la date
+/// quand ce n'était pas aujourd'hui.
+String libelleDerniereSynchro(
+  DateTime derniere, {
+  required bool aJour,
+  DateTime? maintenant,
+}) {
+  final m = maintenant ?? DateTime.now();
+  final memeJour =
+      derniere.year == m.year &&
+      derniere.month == m.month &&
+      derniere.day == m.day;
+  final heure = memeJour
+      ? DateFormat.Hm().format(derniere)
+      : DateFormat('dd/MM HH:mm').format(derniere);
+  return aJour ? 'À jour · $heure' : 'Dernière synchro $heure';
+}
+
+/// Indicateur de synchronisation (SP-64) : hors ligne, opérations en attente, opérations
+/// refusées, heure de la dernière synchronisation réussie.
 class _EtatSynchro extends StatelessWidget {
   const _EtatSynchro({required this.etat, required this.enAttente});
 
@@ -131,7 +150,10 @@ class _EtatSynchro extends StatelessWidget {
             if (enAttente > 0) '$enAttente en attente',
             if (etat.rejetees > 0) '${etat.rejetees} refusée(s) par le serveur',
             if (derniere != null)
-              'À jour · ${DateFormat.Hm().format(derniere)}',
+              libelleDerniereSynchro(
+                derniere,
+                aJour: !etat.horsLigne && enAttente == 0,
+              ),
           ].join(' · ');
     if (texte.isEmpty) return const SizedBox.shrink();
     return Padding(

@@ -254,6 +254,11 @@ class ServiceSynchro {
                   solde: Value(
                     (d['solde_du'] as int) + (enAttente.credit[id] ?? 0),
                   ),
+                  detteDepuis: Value(
+                    d['dette_depuis'] == null
+                        ? null
+                        : DateTime.parse(d['dette_depuis'] as String),
+                  ),
                   archive: Value(d['archive'] as bool),
                 ),
               );
@@ -298,6 +303,18 @@ class ServiceSynchro {
     final credit = <String, int>{};
     for (final op in ops) {
       final payload = jsonDecode(op.payload) as Map<String, dynamic>;
+      if (op.type == 'stock.ajuster') {
+        final id = payload['produit_id'] as String;
+        stock[id] =
+            (stock[id] ?? 0) +
+            (lireQuantite(payload['quantite'] as String) ?? 0);
+        continue;
+      }
+      if (op.type == 'remboursement.enregistrer') {
+        final id = payload['client_id'] as String;
+        credit[id] = (credit[id] ?? 0) - (payload['montant'] as int);
+        continue;
+      }
       final signe = switch (op.type) {
         'vente.enregistrer' => -1,
         'reception.enregistrer' => 1,

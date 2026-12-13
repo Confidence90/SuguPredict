@@ -59,6 +59,15 @@ L'**admin plateforme** n'appartient à aucune boutique : il agit depuis la conso
 - 5 essais ratés bloquent le PIN sur l'appareil ; le gérant le débloque.
 - Verrouillage automatique de la caisse après une inactivité réglable (défaut : 5 minutes).
 
+## Double authentification des admins plateforme (SP-83)
+
+- Obligatoire pour tout compte `est_admin_plateforme` ou `is_staff`, sur l'API comme sur l'administration
+  Django : code TOTP à 6 chiffres (RFC 6238), compatible avec les applications d'authentification usuelles.
+- Première fois : `POST /auth/mfa/configuration` avec téléphone et mot de passe renvoie le secret à scanner ;
+  la première connexion réussie avec un code active la double authentification, et le secret n'est plus
+  jamais renvoyé. Un code déjà utilisé est refusé (rejeu).
+- Téléphone perdu : réinitialisation manuelle par un autre admin (vider `mfa_secret`), notée au journal.
+
 ## Désactivation d'un employé
 
 1. Le gérant désactive le membre (en ligne ou hors ligne).

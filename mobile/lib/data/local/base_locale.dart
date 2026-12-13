@@ -57,6 +57,9 @@ class Clients extends Table {
   TextColumn get telephone => text().withDefault(const Constant(''))();
   IntColumn get plafondCredit => integer().nullable()();
   IntColumn get solde => integer().withDefault(const Constant(0))();
+
+  /// Début de la dette en cours, connu du serveur (SP-51) : sert au tri par ancienneté.
+  DateTimeColumn get detteDepuis => dateTime().nullable()();
   BoolColumn get archive => boolean().withDefault(const Constant(false))();
 
   @override
@@ -133,7 +136,7 @@ class BaseLocale extends _$BaseLocale {
   BaseLocale([QueryExecutor? executeur]) : super(executeur ?? _ouvrir());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,6 +147,11 @@ class BaseLocale extends _$BaseLocale {
         await m.createTable(clients);
         await m.createTable(fournisseurs);
         await m.createTable(membres);
+        await (delete(meta)..where((x) => x.cle.equals('dernier_seq'))).go();
+      }
+      if (de == 2) {
+        // Sprint 4 : début de la dette des clients ; on retire tout pour le recevoir.
+        await m.addColumn(clients, clients.detteDepuis);
         await (delete(meta)..where((x) => x.cle.equals('dernier_seq'))).go();
       }
     },
@@ -291,6 +299,52 @@ class BaseLocale extends _$BaseLocale {
                     as String,
             },
           );
+
+  /// Clients qui doivent de l'argent (SP-51).
+  Stream<List<Client>> debiteurs({bool parAnciennete = false}) =>
+      (select(clients)
+            ..where((c) => c.solde.isBiggerThanValue(0))
+            ..orderBy(
+              parAnciennete
+                  ? [
+                      (c) => OrderingTerm(
+                        expression: c.detteDepuis,
+                        nulls: NullsOrder.last,
+                      ),
+                      (c) => OrderingTerm.desc(c.solde),
+                    ]
+                  : [(c) => OrderingTerm.desc(c.solde)],
+            ))
+          .watch();
+
+  Stream<Client?> surveillerClient(String id) =>
+      (select(clients)..where((c) => c.id.equals(id))).watchSingleOrNull();
+
+  /// Tous les produits actifs, pour l'état du stock et l'inventaire.
+  Stream<List<Produit>> produitsActifs() =>
+      (select(produits)
+            ..where((p) => p.archive.equals(false))
+            ..orderBy([(p) => OrderingTerm(expression: p.nom)]))
+          .watch();
+
+  Stream<Produit?> surveillerProduit(String id) =>
+      (select(produits)..where((p) => p.id.equals(id))).watchSingleOrNull();
+
+  /// Opérations refusées par le serveur sur ce téléphone (SP-64).
+  Stream<List<Operation>> operationsRejetees() =>
+      (select(operations)
+            ..where((o) => o.etat.equals('rejetee'))
+            ..orderBy([(o) => OrderingTerm.desc(o.sequence)]))
+          .watch();
+
+  /// Dépenses saisies sur ce téléphone et pas encore envoyées.
+  Stream<List<Operation>> depensesEnAttente() =>
+      (select(operations)..where(
+            (o) =>
+                o.etat.equals('en_attente') &
+                o.type.equals('depense.enregistrer'),
+          ))
+          .watch();
 
   Future<Map<String, String>> nomsProduits() async => {
     for (final p in await select(produits).get()) p.id: p.nom,

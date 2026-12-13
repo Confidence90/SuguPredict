@@ -1386,6 +1386,17 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _detteDepuisMeta = const VerificationMeta(
+    'detteDepuis',
+  );
+  @override
+  late final GeneratedColumn<DateTime> detteDepuis = GeneratedColumn<DateTime>(
+    'dette_depuis',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _archiveMeta = const VerificationMeta(
     'archive',
   );
@@ -1408,6 +1419,7 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
     telephone,
     plafondCredit,
     solde,
+    detteDepuis,
     archive,
   ];
   @override
@@ -1456,6 +1468,15 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
         solde.isAcceptableOrUnknown(data['solde']!, _soldeMeta),
       );
     }
+    if (data.containsKey('dette_depuis')) {
+      context.handle(
+        _detteDepuisMeta,
+        detteDepuis.isAcceptableOrUnknown(
+          data['dette_depuis']!,
+          _detteDepuisMeta,
+        ),
+      );
+    }
     if (data.containsKey('archive')) {
       context.handle(
         _archiveMeta,
@@ -1491,6 +1512,10 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
         DriftSqlType.int,
         data['${effectivePrefix}solde'],
       )!,
+      detteDepuis: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}dette_depuis'],
+      ),
       archive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}archive'],
@@ -1510,6 +1535,9 @@ class Client extends DataClass implements Insertable<Client> {
   final String telephone;
   final int? plafondCredit;
   final int solde;
+
+  /// Début de la dette en cours, connu du serveur (SP-51) : sert au tri par ancienneté.
+  final DateTime? detteDepuis;
   final bool archive;
   const Client({
     required this.id,
@@ -1517,6 +1545,7 @@ class Client extends DataClass implements Insertable<Client> {
     required this.telephone,
     this.plafondCredit,
     required this.solde,
+    this.detteDepuis,
     required this.archive,
   });
   @override
@@ -1529,6 +1558,9 @@ class Client extends DataClass implements Insertable<Client> {
       map['plafond_credit'] = Variable<int>(plafondCredit);
     }
     map['solde'] = Variable<int>(solde);
+    if (!nullToAbsent || detteDepuis != null) {
+      map['dette_depuis'] = Variable<DateTime>(detteDepuis);
+    }
     map['archive'] = Variable<bool>(archive);
     return map;
   }
@@ -1542,6 +1574,9 @@ class Client extends DataClass implements Insertable<Client> {
           ? const Value.absent()
           : Value(plafondCredit),
       solde: Value(solde),
+      detteDepuis: detteDepuis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detteDepuis),
       archive: Value(archive),
     );
   }
@@ -1557,6 +1592,7 @@ class Client extends DataClass implements Insertable<Client> {
       telephone: serializer.fromJson<String>(json['telephone']),
       plafondCredit: serializer.fromJson<int?>(json['plafondCredit']),
       solde: serializer.fromJson<int>(json['solde']),
+      detteDepuis: serializer.fromJson<DateTime?>(json['detteDepuis']),
       archive: serializer.fromJson<bool>(json['archive']),
     );
   }
@@ -1569,6 +1605,7 @@ class Client extends DataClass implements Insertable<Client> {
       'telephone': serializer.toJson<String>(telephone),
       'plafondCredit': serializer.toJson<int?>(plafondCredit),
       'solde': serializer.toJson<int>(solde),
+      'detteDepuis': serializer.toJson<DateTime?>(detteDepuis),
       'archive': serializer.toJson<bool>(archive),
     };
   }
@@ -1579,6 +1616,7 @@ class Client extends DataClass implements Insertable<Client> {
     String? telephone,
     Value<int?> plafondCredit = const Value.absent(),
     int? solde,
+    Value<DateTime?> detteDepuis = const Value.absent(),
     bool? archive,
   }) => Client(
     id: id ?? this.id,
@@ -1588,6 +1626,7 @@ class Client extends DataClass implements Insertable<Client> {
         ? plafondCredit.value
         : this.plafondCredit,
     solde: solde ?? this.solde,
+    detteDepuis: detteDepuis.present ? detteDepuis.value : this.detteDepuis,
     archive: archive ?? this.archive,
   );
   Client copyWithCompanion(ClientsCompanion data) {
@@ -1599,6 +1638,9 @@ class Client extends DataClass implements Insertable<Client> {
           ? data.plafondCredit.value
           : this.plafondCredit,
       solde: data.solde.present ? data.solde.value : this.solde,
+      detteDepuis: data.detteDepuis.present
+          ? data.detteDepuis.value
+          : this.detteDepuis,
       archive: data.archive.present ? data.archive.value : this.archive,
     );
   }
@@ -1611,14 +1653,22 @@ class Client extends DataClass implements Insertable<Client> {
           ..write('telephone: $telephone, ')
           ..write('plafondCredit: $plafondCredit, ')
           ..write('solde: $solde, ')
+          ..write('detteDepuis: $detteDepuis, ')
           ..write('archive: $archive')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, nom, telephone, plafondCredit, solde, archive);
+  int get hashCode => Object.hash(
+    id,
+    nom,
+    telephone,
+    plafondCredit,
+    solde,
+    detteDepuis,
+    archive,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1628,6 +1678,7 @@ class Client extends DataClass implements Insertable<Client> {
           other.telephone == this.telephone &&
           other.plafondCredit == this.plafondCredit &&
           other.solde == this.solde &&
+          other.detteDepuis == this.detteDepuis &&
           other.archive == this.archive);
 }
 
@@ -1637,6 +1688,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
   final Value<String> telephone;
   final Value<int?> plafondCredit;
   final Value<int> solde;
+  final Value<DateTime?> detteDepuis;
   final Value<bool> archive;
   final Value<int> rowid;
   const ClientsCompanion({
@@ -1645,6 +1697,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.telephone = const Value.absent(),
     this.plafondCredit = const Value.absent(),
     this.solde = const Value.absent(),
+    this.detteDepuis = const Value.absent(),
     this.archive = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1654,6 +1707,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.telephone = const Value.absent(),
     this.plafondCredit = const Value.absent(),
     this.solde = const Value.absent(),
+    this.detteDepuis = const Value.absent(),
     this.archive = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1664,6 +1718,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     Expression<String>? telephone,
     Expression<int>? plafondCredit,
     Expression<int>? solde,
+    Expression<DateTime>? detteDepuis,
     Expression<bool>? archive,
     Expression<int>? rowid,
   }) {
@@ -1673,6 +1728,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       if (telephone != null) 'telephone': telephone,
       if (plafondCredit != null) 'plafond_credit': plafondCredit,
       if (solde != null) 'solde': solde,
+      if (detteDepuis != null) 'dette_depuis': detteDepuis,
       if (archive != null) 'archive': archive,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1684,6 +1740,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     Value<String>? telephone,
     Value<int?>? plafondCredit,
     Value<int>? solde,
+    Value<DateTime?>? detteDepuis,
     Value<bool>? archive,
     Value<int>? rowid,
   }) {
@@ -1693,6 +1750,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       telephone: telephone ?? this.telephone,
       plafondCredit: plafondCredit ?? this.plafondCredit,
       solde: solde ?? this.solde,
+      detteDepuis: detteDepuis ?? this.detteDepuis,
       archive: archive ?? this.archive,
       rowid: rowid ?? this.rowid,
     );
@@ -1716,6 +1774,9 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     if (solde.present) {
       map['solde'] = Variable<int>(solde.value);
     }
+    if (detteDepuis.present) {
+      map['dette_depuis'] = Variable<DateTime>(detteDepuis.value);
+    }
     if (archive.present) {
       map['archive'] = Variable<bool>(archive.value);
     }
@@ -1733,6 +1794,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
           ..write('telephone: $telephone, ')
           ..write('plafondCredit: $plafondCredit, ')
           ..write('solde: $solde, ')
+          ..write('detteDepuis: $detteDepuis, ')
           ..write('archive: $archive, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4075,6 +4137,7 @@ typedef $$ClientsTableCreateCompanionBuilder = ClientsCompanion Function({
   Value<String> telephone,
   Value<int?> plafondCredit,
   Value<int> solde,
+  Value<DateTime?> detteDepuis,
   Value<bool> archive,
   Value<int> rowid,
 });
@@ -4084,6 +4147,7 @@ typedef $$ClientsTableUpdateCompanionBuilder = ClientsCompanion Function({
   Value<String> telephone,
   Value<int?> plafondCredit,
   Value<int> solde,
+  Value<DateTime?> detteDepuis,
   Value<bool> archive,
   Value<int> rowid,
 });
@@ -4119,6 +4183,11 @@ class $$ClientsTableFilterComposer
 
   ColumnFilters<int> get solde => $composableBuilder(
     column: $table.solde,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get detteDepuis => $composableBuilder(
+    column: $table.detteDepuis,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4162,6 +4231,11 @@ class $$ClientsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get detteDepuis => $composableBuilder(
+    column: $table.detteDepuis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get archive => $composableBuilder(
     column: $table.archive,
     builder: (column) => ColumnOrderings(column),
@@ -4193,6 +4267,11 @@ class $$ClientsTableAnnotationComposer
 
   GeneratedColumn<int> get solde =>
       $composableBuilder(column: $table.solde, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get detteDepuis => $composableBuilder(
+    column: $table.detteDepuis,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get archive =>
       $composableBuilder(column: $table.archive, builder: (column) => column);
@@ -4231,6 +4310,7 @@ class $$ClientsTableTableManager
                 Value<String> telephone = const Value.absent(),
                 Value<int?> plafondCredit = const Value.absent(),
                 Value<int> solde = const Value.absent(),
+                Value<DateTime?> detteDepuis = const Value.absent(),
                 Value<bool> archive = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClientsCompanion(
@@ -4239,6 +4319,7 @@ class $$ClientsTableTableManager
                 telephone: telephone,
                 plafondCredit: plafondCredit,
                 solde: solde,
+                detteDepuis: detteDepuis,
                 archive: archive,
                 rowid: rowid,
               ),
@@ -4249,6 +4330,7 @@ class $$ClientsTableTableManager
                 Value<String> telephone = const Value.absent(),
                 Value<int?> plafondCredit = const Value.absent(),
                 Value<int> solde = const Value.absent(),
+                Value<DateTime?> detteDepuis = const Value.absent(),
                 Value<bool> archive = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClientsCompanion.insert(
@@ -4257,6 +4339,7 @@ class $$ClientsTableTableManager
                 telephone: telephone,
                 plafondCredit: plafondCredit,
                 solde: solde,
+                detteDepuis: detteDepuis,
                 archive: archive,
                 rowid: rowid,
               ),

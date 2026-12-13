@@ -4,5 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 
 void main() {
-  runApp(const ProviderScope(child: SugupredictApp()));
+  // Pas de réessai automatique des providers en erreur : sans réseau, l'écran doit dire tout de
+  // suite « hors ligne » ; la synchronisation a ses propres réessais (SP-61).
+  runApp(ProviderScope(retry: (_, _) => null, child: const SugupredictApp()));
 }

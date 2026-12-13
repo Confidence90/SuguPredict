@@ -20,6 +20,7 @@ import 'package:sugupredict/data/synchro/service_synchro.dart';
 import 'package:sugupredict/data/ventes/service_vente.dart';
 import 'package:sugupredict/domain/modeles.dart';
 import 'package:sugupredict/domain/panier.dart';
+import 'package:sugupredict/domain/stock.dart';
 import 'package:uuid/uuid.dart';
 
 import 'outils.dart';
@@ -239,6 +240,58 @@ void main() {
       await synchro.tirer();
       expect((await base.client(client.id))!.solde, 0);
       expect((await base.produit(produitId))!.stock, 6000 + 2000 + 5000);
+
+      // Sprint 4 — le gérant ajuste, compte et valide un inventaire, note une dépense ;
+      // le caissier encaisse un remboursement.
+      stockage.jetons = jetonsGerant;
+      await opsGerant.ajusterStock(
+        profil.membre!,
+        produitId: produitId,
+        quantite: -1000,
+        motif: MotifAjustement.casse,
+      );
+      await opsGerant.envoyerInventaire(
+        profil.membre!,
+        BrouillonInventaire(
+          id: opsGerant.nouvelIdentifiant(),
+          categories: [categorieId],
+        ).avecCompte(produitId, 10000),
+        valider: true,
+      );
+      await opsGerant.enregistrerDepense(
+        profil.membre!,
+        categorie: 'transport',
+        montant: 2500,
+        date: DateTime.now(),
+      );
+      expect((await synchroGerant.synchroniser(profil)).rejetees, 0);
+      expect((await api.inventaires()).first.statut, 'valide');
+      final types = (await api.mouvements(produitId)).map((m) => m.type);
+      expect(
+        types,
+        containsAll(['inventaire', 'ajustement', 'reception', 'vente']),
+      );
+      final mois = DateTime.now().toUtc();
+      final jour = '${mois.year}-${mois.month.toString().padLeft(2, '0')}';
+      expect(
+        (await api.depenses(
+          du: '$jour-01',
+          au: '$jour-28',
+        )).map((d) => d.montant),
+        contains(2500),
+      );
+
+      stockage.jetons = jetonsCaissier;
+      await operations.enregistrerRemboursement(
+        profilCaissier.membre!,
+        clientId: client.id,
+        montant: 100,
+      );
+      final bilanCaissier = await synchro.synchroniser(profilCaissier);
+      expect(bilanCaissier.rejetees, 0);
+      expect((await base.produit(produitId))!.stock, 10000);
+      stockage.jetons = jetonsGerant;
+      expect(await api.rejets(), isEmpty);
 
       // SP-15 : le gérant désactive le caissier.
       stockage.jetons = jetonsGerant;

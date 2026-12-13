@@ -23,7 +23,8 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | --- | --- | --- | --- |
 | POST | `/auth/inscription` | public | SP-10 |
 | POST | `/auth/verification` | public (code SMS) | SP-10 |
-| POST | `/auth/connexion` | public → renvoie les boutiques de l'utilisateur | SP-10 |
+| POST | `/auth/connexion` | public → renvoie les boutiques de l'utilisateur ; admins plateforme : `code_mfa` obligatoire (`mfa_a_configurer` 403, `mfa_requis` 401) | SP-10, SP-83 |
+| POST | `/auth/mfa/configuration` | admin plateforme (téléphone + mot de passe) → secret TOTP et URI `otpauth://` ; refusé une fois la double authentification active | SP-83 |
 | POST | `/auth/boutique` | utilisateur → choisit la boutique, reçoit les jetons | SP-12 |
 | POST | `/auth/rafraichir` | utilisateur | — |
 | POST | `/auth/deconnexion` | utilisateur → révoque le jeton de rafraîchissement | SP-15 |
@@ -55,9 +56,9 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | GET | `/ventes/{id}` | gérant, comptable, auteur | SP-34 |
 | GET | `/ventes/{id}/recu.pdf` | non livré : le reçu PDF est produit sur le téléphone, même hors ligne | SP-34 |
 | POST | `/ventes/{id}/annulation` | gérant ; corps `{ "motif": "…" }` | SP-35 |
-| GET, POST, PATCH | `/clients` | gérant, caissier ; `?debiteurs=1` trie par solde | SP-33, SP-51 |
-| POST | `/clients/{id}/remboursements` | gérant, caissier | SP-52 |
-| GET, POST, PATCH | `/depenses` | gérant | SP-50 |
+| GET, POST, PATCH | `/clients` | gérant, caissier ; `?debiteurs=1` trie par solde, `&tri=anciennete` par `dette_depuis` | SP-33, SP-51 |
+| GET | `/remboursements?client=` | gérant, caissier (saisie : `remboursement.enregistrer`) | SP-52 |
+| GET | `/depenses?du=&au=&archives=1` | gérant (saisie et modification : `depense.enregistrer`) | SP-50 |
 | GET | `/caisse/{jour}` | gérant, caissier → calcul du jour | SP-53 |
 | POST | `/caisse/{jour}/cloture` | gérant, caissier ; corps `{ "montant_compte": 152000 }` | SP-53 |
 
@@ -68,11 +69,11 @@ La création d'une vente, d'une réception, d'un ajustement ou d'une dépense **
 
 | Méthode | Route | Rôle | Story |
 | --- | --- | --- | --- |
-| GET | `/stock` | tous ; quantité, valeur, sous le seuil | SP-44, SP-45 |
+| GET | `/stock` | tous ; quantité, sous le seuil en premier, quantité à commander, valeur au CUMP totale et par catégorie | SP-44, SP-45 |
 | GET | `/produits/{id}/mouvements` | gérant, magasinier, comptable | SP-43 |
 | GET | `/receptions` | gérant, magasinier | SP-40 |
-| GET, POST | `/inventaires` | gérant, magasinier | SP-42 |
-| GET | `/inventaires/{id}` | idem ; lignes et écarts | SP-42 |
+| GET | `/inventaires` | gérant, magasinier (comptage : `inventaire.compter`) | SP-42 |
+| GET | `/inventaires/{id}` | idem ; lignes, écarts en quantité et en FCFA | SP-42 |
 | POST | `/inventaires/{id}/validation` | gérant | SP-42 |
 
 ## Synchronisation (E6)
@@ -83,7 +84,7 @@ La création d'une vente, d'une réception, d'un ajustement ou d'une dépense **
 | GET | `/sync/pull?depuis=&limite=` | membre actif | SP-60, SP-62 |
 | GET | `/sync/rejets` | gérant → opérations rejetées à vérifier | SP-64 |
 
-Types d'opération acceptés par `/sync/push` à la fin du sprint 3 :
+Types d'opération acceptés par `/sync/push` à la fin du sprint 4 :
 
 | Type | Payload | Droit |
 | --- | --- | --- |
@@ -91,6 +92,11 @@ Types d'opération acceptés par `/sync/push` à la fin du sprint 3 :
 | `vente.annuler` | `vente_id`, `motif` (3 caractères au moins) | `ventes.annuler` |
 | `reception.enregistrer` | `reception_id`, `fournisseur_id?`, `lignes[]` (`ligne_id`, `produit_id`, `quantite`, `prix_achat_unitaire`) | `receptions.enregistrer` |
 | `client.enregistrer` | `id`, `nom`, `telephone?`, `plafond_credit?`, `archive?`, `version_base?` | `ventes.credit` |
+| `stock.ajuster` | `ajustement_id`, `produit_id`, `quantite` (signée), `motif` (casse, peremption, vol, erreur, autre), `note` (obligatoire pour « autre ») | `stock.ajuster` |
+| `inventaire.compter` | `inventaire_id`, `categories[]` (à l'ouverture), `lignes[]` (`produit_id`, `quantite_comptee`) ; le comptage le plus récent d'un produit l'emporte ; refusé (`inventaire_valide`) après validation | `inventaires.compter` |
+| `inventaire.valider` | `inventaire_id` ; écarts mesurés au stock du moment de la validation ; produits non comptés inchangés | `inventaires.valider` |
+| `remboursement.enregistrer` | `remboursement_id`, `client_id`, `montant`, `mode` ; un solde négatif est accepté et signalé (`client.solde_negatif`) | `remboursements.enregistrer` |
+| `depense.enregistrer` | `id`, `categorie`, `montant`, `date`, `note`, `archive` ; modification partielle permise, tracée avant / après | `depenses.enregistrer` |
 | `fournisseur.enregistrer` | `id`, `nom`, `telephone?`, `delai_livraison_jours?`, `archive?`, `version_base?` | `fournisseurs.gerer` |
 
 Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `client`, `produit`, `stock`.
