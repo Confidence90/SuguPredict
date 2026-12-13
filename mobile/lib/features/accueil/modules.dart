@@ -1,0 +1,107 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/routeur.dart';
+import '../../domain/permissions.dart';
+
+/// Une entrée de l'accueil. Elle n'est affichée que si le rôle a la permission (SP-13).
+class Module {
+  const Module({
+    required this.cle,
+    required this.titre,
+    required this.icone,
+    required this.permission,
+    this.route,
+    this.sprint,
+  });
+
+  final String cle;
+  final String titre;
+  final IconData icone;
+  final String permission;
+
+  /// Écran disponible ; null tant que le module n'est pas livré.
+  final String? route;
+
+  /// Sprint prévu pour un module pas encore livré (backlog du MVP).
+  final int? sprint;
+}
+
+const modules = <Module>[
+  Module(
+    cle: 'caisse',
+    titre: 'Caisse',
+    icone: Icons.point_of_sale,
+    permission: Droit.ventesEnregistrer,
+    sprint: 2,
+  ),
+  Module(
+    cle: 'catalogue',
+    titre: 'Catalogue',
+    icone: Icons.inventory_2,
+    permission: Droit.catalogueModifier,
+    sprint: 2,
+  ),
+  Module(
+    cle: 'reception',
+    titre: 'Réception',
+    icone: Icons.local_shipping,
+    permission: Droit.receptionsEnregistrer,
+    sprint: 3,
+  ),
+  Module(
+    cle: 'stock',
+    titre: 'Stock',
+    icone: Icons.warehouse,
+    permission: Droit.catalogueConsulter,
+    sprint: 4,
+  ),
+  Module(
+    cle: 'inventaire',
+    titre: 'Inventaire',
+    icone: Icons.fact_check,
+    permission: Droit.inventairesCompter,
+    sprint: 4,
+  ),
+  Module(
+    cle: 'dettes',
+    titre: 'Dettes clients',
+    icone: Icons.account_balance_wallet,
+    permission: Droit.ventesCredit,
+    sprint: 4,
+  ),
+  Module(
+    cle: 'depenses',
+    titre: 'Dépenses',
+    icone: Icons.receipt_long,
+    permission: Droit.depensesEnregistrer,
+    sprint: 4,
+  ),
+  Module(
+    cle: 'cloture',
+    titre: 'Clôture de caisse',
+    icone: Icons.lock_clock,
+    permission: Droit.caisseCloturer,
+    sprint: 5,
+  ),
+  Module(
+    cle: 'rapports',
+    titre: 'Rapports',
+    icone: Icons.bar_chart,
+    permission: Droit.rapportsConsulter,
+    sprint: 5,
+  ),
+  Module(
+    cle: 'employes',
+    titre: 'Employés',
+    icone: Icons.badge,
+    permission: Droit.membresGerer,
+    route: Routes.employes,
+  ),
+];
+
+Module? moduleParCle(String cle) {
+  for (final m in modules) {
+    if (m.cle == cle) return m;
+  }
+  return null;
+}

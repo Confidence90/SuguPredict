@@ -1,0 +1,143 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/etat_session.dart';
+import '../domain/permissions.dart';
+import '../features/accueil/ecran_accueil.dart';
+import '../features/accueil/ecran_bientot.dart';
+import '../features/auth/ecran_attente_activation.dart';
+import '../features/auth/ecran_connexion.dart';
+import '../features/auth/ecran_inscription.dart';
+import '../features/auth/ecran_mot_de_passe.dart';
+import '../features/auth/ecran_verification.dart';
+import '../features/boutique/ecran_choix_boutique.dart';
+import '../features/boutique/ecran_creation_boutique.dart';
+import '../features/demarrage/ecran_demarrage.dart';
+import '../features/employes/ecran_ajout_employe.dart';
+import '../features/employes/ecran_employes.dart';
+import '../state/session.dart';
+
+abstract final class Routes {
+  static const demarrage = '/demarrage';
+  static const connexion = '/connexion';
+  static const inscription = '/inscription';
+  static const verification = '/verification';
+  static const attenteActivation = '/attente-activation';
+  static const motDePasse = '/mot-de-passe';
+  static const choixBoutique = '/choisir-boutique';
+  static const creationBoutique = '/creer-boutique';
+  static const accueil = '/accueil';
+  static const employes = '/employes';
+  static const ajoutEmploye = '/employes/ajout';
+  static const bientot = '/bientot';
+}
+
+const _routesPubliques = {
+  Routes.connexion,
+  Routes.inscription,
+  Routes.verification,
+  Routes.attenteActivation,
+};
+
+/// Écran autorisé pour un état de session donné ; null si l'emplacement demandé convient.
+String? redirection(EtatSession session, String emplacement) {
+  switch (session) {
+    case Demarrage():
+      return emplacement == Routes.demarrage ? null : Routes.demarrage;
+
+    case Deconnecte():
+      return _routesPubliques.contains(emplacement) ? null : Routes.connexion;
+
+    case UtilisateurConnecte(:final utilisateur, :final boutiques):
+      if (utilisateur.doitChangerMotDePasse) {
+        return emplacement == Routes.motDePasse ? null : Routes.motDePasse;
+      }
+      if (emplacement == Routes.creationBoutique) return null;
+      if (emplacement == Routes.choixBoutique && boutiques.isNotEmpty) {
+        return null;
+      }
+      return boutiques.isEmpty ? Routes.creationBoutique : Routes.choixBoutique;
+
+    case MembreConnecte():
+      if (session.utilisateur.doitChangerMotDePasse) {
+        return emplacement == Routes.motDePasse ? null : Routes.motDePasse;
+      }
+      final horsEspaceMembre =
+          _routesPubliques.contains(emplacement) ||
+          {
+            Routes.demarrage,
+            Routes.motDePasse,
+            Routes.choixBoutique,
+            Routes.creationBoutique,
+          }.contains(emplacement);
+      if (horsEspaceMembre) return Routes.accueil;
+      if (emplacement.startsWith(Routes.employes) &&
+          !session.peut(Droit.membresGerer)) {
+        return Routes.accueil;
+      }
+      return null;
+  }
+}
+
+final routeurProvider = Provider<GoRouter>((ref) {
+  final changements = ValueNotifier<int>(0);
+  ref.listen(sessionProvider, (_, _) => changements.value++);
+  ref.onDispose(changements.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.demarrage,
+    refreshListenable: changements,
+    redirect: (context, etat) =>
+        redirection(ref.read(sessionProvider), etat.matchedLocation),
+    routes: [
+      GoRoute(
+        path: Routes.demarrage,
+        builder: (_, _) => const EcranDemarrage(),
+      ),
+      GoRoute(
+        path: Routes.connexion,
+        builder: (_, _) => const EcranConnexion(),
+      ),
+      GoRoute(
+        path: Routes.inscription,
+        builder: (_, _) => const EcranInscription(),
+      ),
+      GoRoute(
+        path: Routes.verification,
+        builder: (_, etat) => EcranVerification(
+          telephone: etat.uri.queryParameters['telephone'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: Routes.attenteActivation,
+        builder: (_, _) => const EcranAttenteActivation(),
+      ),
+      GoRoute(
+        path: Routes.motDePasse,
+        builder: (_, _) => const EcranMotDePasse(),
+      ),
+      GoRoute(
+        path: Routes.choixBoutique,
+        builder: (_, _) => const EcranChoixBoutique(),
+      ),
+      GoRoute(
+        path: Routes.creationBoutique,
+        builder: (_, _) => const EcranCreationBoutique(),
+      ),
+      GoRoute(path: Routes.accueil, builder: (_, _) => const EcranAccueil()),
+      GoRoute(
+        path: Routes.employes,
+        builder: (_, _) => const EcranEmployes(),
+        routes: [
+          GoRoute(path: 'ajout', builder: (_, _) => const EcranAjoutEmploye()),
+        ],
+      ),
+      GoRoute(
+        path: '${Routes.bientot}/:module',
+        builder: (_, etat) =>
+            EcranBientot(module: etat.pathParameters['module']!),
+      ),
+    ],
+  );
+});

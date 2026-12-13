@@ -3,7 +3,7 @@
 Gestion des ventes, des stocks et des dettes clients pour les petits commerces au Mali, utilisable hors
 connexion, avec prévision de réapprovisionnement à venir.
 
-- Application mobile Android (Flutter), hors ligne d'abord — à venir
+- Application mobile Android (Flutter), hors ligne d'abord — `mobile/`
 - Console web (React) pour les rapports et l'administration — à venir
 - API Django REST, PostgreSQL — `backend/`
 
@@ -27,6 +27,8 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Application mobile : voir [mobile/README.md](mobile/README.md).
+
 Tests et qualité :
 
 ```bash
@@ -45,5 +47,6 @@ ruff check . && ruff format --check .
 
 | Sprint | Contenu | État |
 | --- | --- | --- |
-| 0 | Conception | Dossier rédigé, à valider |
-| 1 | Socle technique (SP-01 à SP-05), comptes et rôles (SP-10 à SP-13) | Backend livré ; écrans mobile et web à faire |
+| 0 | Conception | Dossier rédigé et validé |
+| 0 | Décisions | Infinix Note 11 de référence, activation manuelle, pas de réutilisation d'E-Sugu, synchronisation validée |
+| 1 | Socle technique (SP-01 à SP-05), comptes et rôles (SP-10 à SP-13) | Backend et application mobile livrés ; console web à faire |

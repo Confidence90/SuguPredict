@@ -139,7 +139,7 @@ et une vente saisie sur la console passent donc par exactement le même code.
 
 | Exigence | Réponse |
 | --- | --- |
-| Écrans usuels ouverts en moins de 3 s | Lecture locale (SQLite) ; aucun appel réseau sur le chemin de la caisse. |
+| Écrans usuels ouverts en moins de 3 s (sur Infinix Note 11) | Lecture locale (SQLite) ; aucun appel réseau sur le chemin de la caisse. |
 | Recherche produit en moins de 1 s sur 1 000 produits | Index SQLite sur le nom normalisé (sans accents, minuscules). |
 | Synchronisation idempotente | UUID d'opération + table `OperationRecue` avec contrainte d'unicité. |
 | Cloisonnement des boutiques | Gestionnaire de requêtes filtré + permission DRF + tests d'accès croisé. |

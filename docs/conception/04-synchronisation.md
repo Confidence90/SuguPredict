@@ -1,6 +1,6 @@
 # 04 — Mode hors ligne et synchronisation
 
-Statut : proposition · Épopée E6 (SP-60 à SP-65) · Partie la plus risquée du MVP.
+Statut : **validé le 13/12/2026** · Épopée E6 (SP-60 à SP-65) · Partie la plus risquée du MVP.
 
 ## Objectif
 
@@ -207,4 +207,4 @@ Bandeau discret en haut de l'écran :
 | T7 | **Test de 48 h** : 2 téléphones, 200 opérations hors ligne, coupures aléatoires | 0 perte, 0 doublon, stocks identiques serveur / téléphones |
 
 Les scénarios T1 à T6 sont automatisés côté serveur (tests d'intégration de `/sync/push` avec opérations
-rejouées) ; T7 est joué à la main sur deux appareils de référence avant le pilote.
+rejouées) ; T7 est joué à la main sur deux Infinix Note 11 (appareil de référence) avant le pilote.

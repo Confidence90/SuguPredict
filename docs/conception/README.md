@@ -14,12 +14,16 @@ de conception à valider pendant le sprint 0, avant le premier sprint de dévelo
 
 Décisions d'architecture : [docs/adr](../adr/).
 
-## Questions à trancher au sprint 0
+## Décisions du sprint 0
 
-- [ ] Appareil Android de référence pour les tests de performance.
-- [ ] Fournisseur SMS, ou activation manuelle des comptes pendant le pilote.
-- [ ] Commerces pilotes et type de commerce ciblé en premier.
-- [ ] Hébergement de production et durée de conservation des données.
-- [ ] Réutilisation ou non de briques du backend E-Sugu (authentification, comptes vendeurs).
-- [ ] Validation des choix de [04 — Synchronisation](04-synchronisation.md), en particulier l'acceptation
-      d'un stock négatif après synchronisation.
+| Sujet | Décision | Date |
+| --- | --- | --- |
+| Appareil Android de référence | **Infinix Note 11** : tests de performance (ouverture des écrans en moins de 3 s, recherche en moins de 1 s) et test de synchronisation de 48 h | 13/12/2026 |
+| Vérification des comptes | **Activation manuelle** par l'admin plateforme pendant le pilote (`SMS_BACKEND=aucun`) ; pas de fournisseur SMS | 13/12/2026 |
+| Réutilisation du backend E-Sugu | **Non** : SuguPredict a son propre backend, ses propres comptes et sa propre authentification | 13/12/2026 |
+| Choix de [04 — Synchronisation](04-synchronisation.md) | **Validés**, y compris l'acceptation d'un stock négatif après synchronisation, signalé au gérant | 13/12/2026 |
+
+## Questions encore ouvertes
+
+- [ ] Liste des commerces pilotes et type de commerce ciblé en premier (accord de principe donné ; noms et type à préciser).
+- [ ] Hébergement de production, domaine et durée de conservation des données.

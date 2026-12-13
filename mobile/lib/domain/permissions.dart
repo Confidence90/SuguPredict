@@ -1,0 +1,16 @@
+/// Codes d'action renvoyés par GET /moi (docs/conception/03-roles-et-permissions.md).
+/// L'application s'en sert seulement pour masquer ce qui est interdit : le serveur vérifie
+/// toujours les droits de son côté.
+abstract final class Droit {
+  static const boutiqueModifier = 'boutique.modifier';
+  static const membresGerer = 'membres.gerer';
+  static const catalogueConsulter = 'catalogue.consulter';
+  static const catalogueModifier = 'catalogue.modifier';
+  static const ventesEnregistrer = 'ventes.enregistrer';
+  static const ventesCredit = 'ventes.credit';
+  static const receptionsEnregistrer = 'receptions.enregistrer';
+  static const inventairesCompter = 'inventaires.compter';
+  static const depensesEnregistrer = 'depenses.enregistrer';
+  static const caisseCloturer = 'caisse.cloturer';
+  static const rapportsConsulter = 'rapports.consulter';
+}
