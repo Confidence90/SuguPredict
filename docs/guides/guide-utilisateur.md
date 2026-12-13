@@ -53,7 +53,17 @@ passe provisoire. Donnez-lui ce mot de passe : il le changera à sa première co
    tape son code PIN sur le téléphone du caissier.
 5. **Vente à crédit** : choisissez ou créez le client, saisissez l'acompte éventuel. Un message
    prévient si le plafond de crédit du client est dépassé.
-6. Le **reçu** se partage par SMS ou WhatsApp (texte) ou en PDF.
+6. Le **reçu** se partage par SMS ou WhatsApp (texte) ou en PDF, ou s'imprime : bouton
+   **Imprimer**.
+
+**Imprimante de reçus (Zjiang ZJ-5802LD, 58 mm)** : une fois, allumez l'imprimante, puis dans les
+réglages Bluetooth du téléphone appairez « ZJ-5802LD » (ou « BlueTooth Printer ») avec le code
+0000 ou 1234. Au premier **Imprimer**, SuguPredict demande l'accès aux « Appareils à proximité »
+puis la liste des appareils appairés : l'icône de reçu imprime une page d'essai, toucher le nom
+choisit l'imprimante. Ensuite, **Imprimer** imprime directement. Si l'imprimante ne répond pas
+(éteinte, batterie vide, trop loin), un message le dit et propose d'en choisir une autre. Les
+accents ne sont pas imprimés (« Keita » pour « Kéïta ») : c'est voulu, ces imprimantes les
+affichent mal.
 
 **Sans réseau**, la vente est enregistrée sur le téléphone et part seule au retour du réseau.
 L'accueil indique le nombre d'opérations en attente et l'heure de la dernière synchronisation.

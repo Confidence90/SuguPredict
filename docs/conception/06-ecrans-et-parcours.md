@@ -52,7 +52,7 @@ flowchart TD
 | M06 | Caisse — recherche | Caissier, gérant | Champ de recherche, grille des produits fréquents, catégories | SP-24, SP-30 | S2 |
 | M07 | Panier | Caissier, gérant | Lignes, quantités (+/−, saisie décimale), remise, total | SP-30, SP-31 | S2 / S3 |
 | M08 | Encaissement | Caissier, gérant | Espèces (montant reçu → rendu), mobile money déclaré, autre ; part à crédit + client | SP-32, SP-33 | S2 / S3 |
-| M09 | Reçu | Caissier, gérant | Aperçu, partage WhatsApp / SMS, nouvelle vente | SP-34 | S3 |
+| M09 | Reçu | Caissier, gérant | Aperçu, partage WhatsApp / SMS, impression Bluetooth 58 mm, nouvelle vente | SP-34, SP-36 | S3 / S6 |
 | M10 | Historique des ventes | Gérant, caissier (les siennes) | Liste du jour ; détail ; bouton annuler (gérant) avec motif | SP-35 | S3 |
 | M11 | Catalogue | Gérant | Liste, filtres, création et modification de produit, catégories, unités | SP-20 à SP-22 | S2 |
 | M12 | Stock | Tous | Quantités, sous le seuil en premier, valeur du stock | SP-44, SP-45 | S4 |

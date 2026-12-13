@@ -50,6 +50,7 @@ dependencies:
   url_launcher: ^6.3.3
   workmanager: ^0.10.10
   mobile_scanner: ^7.5.1
+  print_bluetooth_thermal: ^1.2.5
 
 dev_dependencies:
   flutter_test:

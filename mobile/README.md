@@ -155,3 +155,20 @@ reçoivent le refus.
 Le scan marche hors ligne (recherche du code dans la base du téléphone). La caméra est demandée à la
 première utilisation ; refusée, le code se tape à la main. La prévision demande le réseau.
 Dans les tests, `lecteurCodeBarresProvider` remplace la caméra.
+
+### Impression Bluetooth du reçu (SP-36)
+
+Imprimante de référence : **Zjiang ZJ-5802LD**, 58 mm, Bluetooth classique, commandes ESC/POS.
+
+- `lib/domain/ticket_escpos.dart` construit le ticket : 32 colonnes, nom de la boutique en double
+  largeur, total en double hauteur, texte en ASCII (accents retirés, la table de caractères de ces
+  imprimantes variant selon les lots), pas de commande de coupe (pas de massicot).
+- `lib/data/impression/imprimante.dart` : liaison par `print_bluetooth_thermal` (imprimantes
+  appairées seulement, connexion gardée entre deux reçus) ; l'imprimante choisie est rangée dans
+  la table `meta` du téléphone. `liaisonImprimanteProvider` est remplacé dans les tests.
+- Bouton **Imprimer** sous les boutons de partage (vente terminée, détail d'une vente) ; page
+  d'essai depuis le choix de l'imprimante.
+
+À vérifier sur l'imprimante réelle : alignement des colonnes, lisibilité du total en double
+hauteur, et si l'on veut les accents, la table de caractères qu'elle accepte (PC850 ou
+Windows-1252).
