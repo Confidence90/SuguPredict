@@ -1,3 +1,6 @@
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:sugupredict/data/local/base_locale.dart';
 import 'package:sugupredict/domain/modeles.dart';
 
 const utilisateurTest = Utilisateur(
@@ -76,4 +79,9 @@ Profil profilTest(Role role, {Utilisateur utilisateur = utilisateurTest}) =>
 const jetonsTest = Jetons(
   acces: 'acces-1',
   rafraichissement: 'rafraichissement-1',
+);
+
+/// Base locale en mémoire, recommandée par Drift pour les tests.
+BaseLocale baseMemoire() => BaseLocale(
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
 );

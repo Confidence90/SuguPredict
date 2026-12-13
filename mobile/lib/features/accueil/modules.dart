@@ -32,14 +32,14 @@ const modules = <Module>[
     titre: 'Caisse',
     icone: Icons.point_of_sale,
     permission: Droit.ventesEnregistrer,
-    sprint: 2,
+    route: Routes.caisse,
   ),
   Module(
     cle: 'catalogue',
     titre: 'Catalogue',
     icone: Icons.inventory_2,
     permission: Droit.catalogueModifier,
-    sprint: 2,
+    route: Routes.catalogue,
   ),
   Module(
     cle: 'reception',

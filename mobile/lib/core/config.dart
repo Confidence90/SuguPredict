@@ -4,3 +4,12 @@ const String apiUrl = String.fromEnvironment(
   'API_URL',
   defaultValue: 'http://10.0.2.2:8000/api/v1',
 );
+
+/// Version affichée au serveur (console admin, SP-90).
+const String versionApp = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: '0.2.0',
+);
+
+/// Modèle de l'appareil envoyé au serveur ; le détail exact viendra avec device_info.
+const String modeleAppareil = 'Android';

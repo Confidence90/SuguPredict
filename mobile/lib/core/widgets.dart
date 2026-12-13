@@ -4,9 +4,25 @@ import 'erreurs.dart';
 
 /// Affiche le message d'une erreur sous forme de bandeau en bas de l'écran.
 void afficherErreur(BuildContext context, Object erreur) {
-  final message = erreur is ErreurApi
-      ? erreur.message
-      : 'Une erreur inattendue est survenue.';
+  final message = switch (erreur) {
+    ErreurApi(:final message, :final champs) when champs.isNotEmpty =>
+      '$message ${_premierDetail(champs.values.first)}',
+    ErreurApi(:final message) => message,
+    _ => 'Une erreur inattendue est survenue.',
+  };
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+String _premierDetail(Object? valeur) => switch (valeur) {
+  List(isNotEmpty: true) => _premierDetail(valeur.first),
+  Map(isNotEmpty: true) => _premierDetail(valeur.values.first),
+  String() => valeur,
+  _ => '',
+};
+
+void afficherErreurTexte(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));

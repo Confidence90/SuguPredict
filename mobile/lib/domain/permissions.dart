@@ -6,6 +6,7 @@ abstract final class Droit {
   static const membresGerer = 'membres.gerer';
   static const catalogueConsulter = 'catalogue.consulter';
   static const catalogueModifier = 'catalogue.modifier';
+  static const prixModifier = 'prix.modifier';
   static const ventesEnregistrer = 'ventes.enregistrer';
   static const ventesCredit = 'ventes.credit';
   static const receptionsEnregistrer = 'receptions.enregistrer';

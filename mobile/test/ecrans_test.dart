@@ -7,6 +7,8 @@ import 'package:sugupredict/core/erreurs.dart';
 import 'package:sugupredict/data/remote/api_sugupredict.dart';
 import 'package:sugupredict/data/session/stockage_session.dart';
 import 'package:sugupredict/domain/modeles.dart';
+import 'package:sugupredict/data/local/base_locale.dart';
+import 'package:sugupredict/state/donnees.dart';
 import 'package:sugupredict/state/fournisseurs.dart';
 
 import 'outils.dart';
@@ -16,13 +18,27 @@ class MockApi extends Mock implements ApiSugupredict {}
 void main() {
   late MockApi api;
   late StockageMemoire stockage;
+  late BaseLocale base;
 
   setUpAll(() => registerFallbackValue(Role.caissier));
 
   setUp(() {
     api = MockApi();
     stockage = StockageMemoire();
+    base = baseMemoire();
+    when(
+      () => api.enregistrerAppareil(
+        id: any(named: 'id'),
+        modele: any(named: 'modele'),
+        versionApp: any(named: 'versionApp'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => api.tirer(any(), limite: any(named: 'limite'))).thenAnswer(
+      (_) async => {'changements': [], 'seq_max': 0, 'encore': false},
+    );
   });
+
+  tearDown(() => base.close());
 
   Future<void> lancer(WidgetTester tester) async {
     tester.view.physicalSize = const Size(
@@ -36,6 +52,7 @@ void main() {
         overrides: [
           apiProvider.overrideWithValue(api),
           stockageSessionProvider.overrideWithValue(stockage),
+          baseLocaleProvider.overrideWithValue(base),
         ],
         child: const SugupredictApp(),
       ),
@@ -227,6 +244,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('module-employes')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module-employes')));
     await tester.pumpAndSettle();
 

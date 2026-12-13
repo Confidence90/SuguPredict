@@ -7,6 +7,7 @@
 /// Le gérant doit exister, être activé et n'avoir aucune boutique.
 library;
 
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,13 @@ import 'package:sugupredict/core/erreurs.dart';
 import 'package:sugupredict/data/remote/api_sugupredict.dart';
 import 'package:sugupredict/data/remote/client_api.dart';
 import 'package:sugupredict/data/session/stockage_session.dart';
+import 'package:sugupredict/data/synchro/service_synchro.dart';
+import 'package:sugupredict/data/ventes/service_vente.dart';
 import 'package:sugupredict/domain/modeles.dart';
+import 'package:sugupredict/domain/panier.dart';
+import 'package:uuid/uuid.dart';
+
+import 'outils.dart';
 
 const _url = String.fromEnvironment('API_CONTRAT');
 const _telephone = String.fromEnvironment('GERANT_TELEPHONE');
@@ -74,6 +81,7 @@ void main() {
         nouveau: 'Caissier-Sugu-77',
       );
       final profilCaissier = await api.moi();
+      final jetonsCaissier = stockage.jetons!;
       expect(profilCaissier.utilisateur.doitChangerMotDePasse, isFalse);
       expect(profilCaissier.permissions, isNot(contains('membres.gerer')));
 
@@ -84,6 +92,85 @@ void main() {
           isA<ErreurApi>().having((e) => e.code, 'code', 'permission_refusee'),
         ),
       );
+
+      // Sprint 2 — le gérant crée une catégorie et un produit avec son stock initial.
+      stockage.jetons = jetonsGerant;
+      const uuid = Uuid();
+      final categorieId = uuid.v4();
+      await api.creerCategorie(id: categorieId, nom: 'Épicerie');
+      final produitId = uuid.v4();
+      final produit = await api
+          .enregistrerProduit(produitId, {
+            'nom': 'Café Touba',
+            'categorie': categorieId,
+            'unite': null,
+            'prix_vente': 600,
+            'prix_achat_moyen': 450,
+            'stock_initial': '10.000',
+          }, nouveau: true)
+          .catchError((Object e) => <String, dynamic>{'erreur': e});
+      // L'unité est obligatoire : la première tentative sans unité est refusée.
+      expect(produit['erreur'], isA<ErreurApi>());
+
+      // Le caissier synchronise son téléphone : il reçoit unités et catégorie.
+      stockage.jetons = jetonsCaissier;
+      final base = baseMemoire();
+      addTearDown(base.close);
+      final synchro = ServiceSynchro(base, api);
+      await synchro.synchroniser(profilCaissier);
+      final piece = (await base.unitesActives().first).firstWhere(
+        (u) => u.code == 'piece',
+      );
+
+      stockage.jetons = jetonsGerant;
+      await api.enregistrerProduit(produitId, {
+        'nom': 'Café Touba',
+        'categorie': categorieId,
+        'unite': piece.id,
+        'prix_vente': 600,
+        'prix_achat_moyen': 450,
+        'stock_initial': '10.000',
+      }, nouveau: true);
+
+      // Le caissier tire le produit (recherche sans accents) puis vend 2 unités.
+      stockage.jetons = jetonsCaissier;
+      await synchro.tirer();
+      final trouves = await base.rechercherProduits('cafe').first;
+      expect(trouves.single.stock, 10000);
+      final resultat = await ServiceVente(base, synchro).encaisser(
+        membre: profilCaissier.membre!,
+        panier: Panier([
+          LignePanier(
+            produitId: produitId,
+            nom: 'Café Touba',
+            prixUnitaire: 600,
+            quantite: 2000,
+            decimale: false,
+          ),
+        ]),
+        mode: ModeReglement.especes,
+        montantRecu: 2000,
+      );
+      expect(resultat.etat, EtatEnvoi.appliquee);
+      expect(resultat.numero, 'C1-000001');
+      expect(resultat.rendu, 800);
+
+      // Renvoyer la même opération ne crée pas de doublon (SP-62).
+      final op = (await base.select(base.operations).get()).single;
+      final renvoi = await api.pousser(await synchro.appareilId(), [
+        {
+          'op_id': op.opId,
+          'type': op.type,
+          'occurred_at': op.occurredAt.toUtc().toIso8601String(),
+          'membre_id': op.membreId,
+          'payload': jsonDecode(op.payload),
+        },
+      ]);
+      expect((renvoi['resultats'] as List).single['statut'], 'doublon');
+
+      await synchro.tirer();
+      expect((await base.produit(produitId))!.stock, 8000);
+      expect((await api.moi()).dernierNumeroRecu, 'C1-000001');
 
       // SP-15 : le gérant désactive le caissier.
       stockage.jetons = jetonsGerant;

@@ -28,7 +28,8 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | POST | `/auth/rafraichir` | utilisateur | — |
 | POST | `/auth/deconnexion` | utilisateur → révoque le jeton de rafraîchissement | SP-15 |
 | POST | `/auth/mot-de-passe` | utilisateur → remplace un mot de passe provisoire donné par le gérant | SP-12 |
-| GET | `/moi` | membre → profil, rôle, permissions, boutique | SP-13 |
+| GET | `/moi` | membre → profil, rôle, permissions, boutique, `pin_defini`, `dernier_numero_recu` | SP-13 |
+| POST | `/moi/pin` | membre → définit son code PIN à 4 chiffres (refuse 0000, 1234…) | SP-14 |
 | POST | `/appareils` | membre → enregistre l'appareil | SP-61 |
 | POST | `/boutiques` | utilisateur vérifié → crée une boutique et devient gérant | SP-11 |
 | PATCH | `/boutique` | gérant | SP-11, SP-31 |
@@ -41,8 +42,8 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | --- | --- | --- | --- |
 | GET, POST | `/categories` | lecture : tous ; écriture : gérant | SP-20 |
 | GET, POST | `/unites` | idem | SP-20 |
-| GET, POST | `/produits` | idem ; `?q=` recherche, `?categorie=`, `?sous_seuil=1` | SP-21, SP-24, SP-44 |
-| GET, PATCH | `/produits/{id}` | idem ; changement de prix → audit | SP-22 |
+| GET, POST | `/produits` | idem ; `?q=` recherche, `?categorie=`, `?sous_seuil=1`, `?archives=1` ; `id` et `stock_initial` facultatifs à la création | SP-21, SP-24, SP-44 |
+| GET, PATCH | `/produits/{id}` | idem ; changement de prix → audit ; `archive: true` retire le produit ; `version_base` signale un conflit | SP-22 |
 | POST | `/produits/import` | gérant (CSV) — P1 | SP-23 |
 | GET, POST, PATCH | `/fournisseurs` | gérant, magasinier | SP-46 |
 

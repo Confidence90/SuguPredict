@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/ventes/service_vente.dart';
 import '../domain/etat_session.dart';
 import '../domain/permissions.dart';
 import '../features/accueil/ecran_accueil.dart';
@@ -12,10 +13,18 @@ import '../features/auth/ecran_inscription.dart';
 import '../features/auth/ecran_mot_de_passe.dart';
 import '../features/auth/ecran_verification.dart';
 import '../features/boutique/ecran_choix_boutique.dart';
+import '../features/caisse/ecran_caisse.dart';
+import '../features/caisse/ecran_encaissement.dart';
+import '../features/caisse/ecran_panier.dart';
+import '../features/caisse/ecran_vente_terminee.dart';
+import '../features/catalogue/ecran_catalogue.dart';
+import '../features/catalogue/ecran_produit.dart';
+import '../features/catalogue/ecran_referentiels.dart';
 import '../features/boutique/ecran_creation_boutique.dart';
 import '../features/demarrage/ecran_demarrage.dart';
 import '../features/employes/ecran_ajout_employe.dart';
 import '../features/employes/ecran_employes.dart';
+import '../features/pin/ecran_pin.dart';
 import '../state/session.dart';
 
 abstract final class Routes {
@@ -31,7 +40,23 @@ abstract final class Routes {
   static const employes = '/employes';
   static const ajoutEmploye = '/employes/ajout';
   static const bientot = '/bientot';
+  static const caisse = '/accueil/caisse';
+  static const panier = '/accueil/caisse/panier';
+  static const encaissement = '/accueil/caisse/panier/encaissement';
+  static const venteTerminee = '/accueil/caisse/vente-terminee';
+  static const catalogue = '/catalogue';
+  static const produits = '/catalogue/produits';
+  static const nouveauProduit = '/catalogue/produits/nouveau';
+  static const referentiels = '/catalogue/referentiels';
+  static const pin = '/pin';
 }
+
+/// Préfixe de route → droit nécessaire. Le serveur revérifie toujours.
+const _droitsParRoute = {
+  Routes.employes: Droit.membresGerer,
+  Routes.caisse: Droit.ventesEnregistrer,
+  Routes.catalogue: Droit.catalogueModifier,
+};
 
 const _routesPubliques = {
   Routes.connexion,
@@ -72,9 +97,11 @@ String? redirection(EtatSession session, String emplacement) {
             Routes.creationBoutique,
           }.contains(emplacement);
       if (horsEspaceMembre) return Routes.accueil;
-      if (emplacement.startsWith(Routes.employes) &&
-          !session.peut(Droit.membresGerer)) {
-        return Routes.accueil;
+      for (final MapEntry(key: prefixe, value: droit)
+          in _droitsParRoute.entries) {
+        if (emplacement.startsWith(prefixe) && !session.peut(droit)) {
+          return Routes.accueil;
+        }
       }
       return null;
   }
@@ -125,7 +152,55 @@ final routeurProvider = Provider<GoRouter>((ref) {
         path: Routes.creationBoutique,
         builder: (_, _) => const EcranCreationBoutique(),
       ),
-      GoRoute(path: Routes.accueil, builder: (_, _) => const EcranAccueil()),
+      GoRoute(
+        path: Routes.accueil,
+        builder: (_, _) => const EcranAccueil(),
+        routes: [
+          GoRoute(
+            path: 'caisse',
+            builder: (_, _) => const EcranCaisse(),
+            routes: [
+              GoRoute(
+                path: 'panier',
+                builder: (_, _) => const EcranPanier(),
+                routes: [
+                  GoRoute(
+                    path: 'encaissement',
+                    builder: (_, _) => const EcranEncaissement(),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'vente-terminee',
+                builder: (_, etat) => switch (etat.extra) {
+                  final ResultatVente r => EcranVenteTerminee(resultat: r),
+                  _ => const EcranCaisse(),
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.catalogue,
+        builder: (_, _) => const EcranCatalogue(),
+        routes: [
+          GoRoute(
+            path: 'referentiels',
+            builder: (_, _) => const EcranReferentiels(),
+          ),
+          GoRoute(
+            path: 'produits/nouveau',
+            builder: (_, _) => const EcranProduit(),
+          ),
+          GoRoute(
+            path: 'produits/:id',
+            builder: (_, etat) =>
+                EcranProduit(produitId: etat.pathParameters['id']),
+          ),
+        ],
+      ),
+      GoRoute(path: Routes.pin, builder: (_, _) => const EcranPin()),
       GoRoute(
         path: Routes.employes,
         builder: (_, _) => const EcranEmployes(),

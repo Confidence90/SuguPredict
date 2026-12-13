@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routeur.dart';
 import '../../core/formats.dart';
 import '../../domain/etat_session.dart';
+import '../../domain/permissions.dart';
+import '../../state/donnees.dart';
+import '../../state/verrou.dart';
 import '../../state/session.dart';
 import 'modules.dart';
 
@@ -19,6 +23,9 @@ class EcranAccueil extends ConsumerWidget {
     final theme = Theme.of(context);
     final visibles = modules.where((m) => session.peut(m.permission)).toList();
     final finEssai = session.boutique.finEssai;
+    final verrou = ref.watch(verrouProvider);
+    final synchro = ref.watch(synchroProvider);
+    final enAttente = ref.watch(nombreEnAttenteProvider).value ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -35,12 +42,23 @@ class EcranAccueil extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             onSelected: (choix) {
-              if (choix == 'deconnexion') {
-                ref.read(sessionProvider.notifier).deconnexion();
+              switch (choix) {
+                case 'deconnexion':
+                  ref.read(sessionProvider.notifier).deconnexion();
+                case 'pin':
+                  context.push(Routes.pin);
+                case 'verrouiller':
+                  ref.read(verrouProvider.notifier).verrouiller();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'pin', child: Text('Code PIN')),
+              if (verrou.pinDefini)
+                const PopupMenuItem(
+                  value: 'verrouiller',
+                  child: Text('Verrouiller maintenant'),
+                ),
+              const PopupMenuItem(
                 value: 'deconnexion',
                 child: Text('Se déconnecter'),
               ),
@@ -48,30 +66,90 @@ class EcranAccueil extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: RefreshIndicator(
+        onRefresh: () =>
+            ref.read(synchroProvider.notifier).lancer().catchError((_) {}),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _EtatSynchro(etat: synchro, enAttente: enAttente),
+            if (!verrou.pinDefini && session.peut(Droit.ventesEnregistrer))
+              Card(
+                key: const ValueKey('bandeau-pin'),
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  leading: const Icon(Icons.pin),
+                  title: const Text('Protégez la caisse avec un code PIN'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Routes.pin),
+                ),
+              ),
+            if (session.horsLigne)
+              const _Information(
+                icone: Icons.cloud_off,
+                texte: 'Hors ligne : vos informations seront mises à jour au retour du réseau.',
+              ),
+            if (session.boutique.statut == 'essai' && finEssai != null)
+              _Information(
+                icone: Icons.event,
+                texte: "Période d'essai jusqu'au ${formaterDate(finEssai)}.",
+              ),
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              // Hauteur fixe : les titres sur deux lignes tiennent sur l'Infinix Note 11.
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: 148,
+              ),
+              children: [for (final m in visibles) _Tuile(module: m)],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Indicateur discret de synchronisation (SP-64, version simple du sprint 2).
+class _EtatSynchro extends StatelessWidget {
+  const _EtatSynchro({required this.etat, required this.enAttente});
+
+  final EtatSynchro etat;
+  final int enAttente;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final derniere = etat.derniere;
+    final texte = etat.enCours
+        ? 'Synchronisation…'
+        : [
+            if (etat.horsLigne) 'Hors ligne',
+            if (enAttente > 0) '$enAttente en attente',
+            if (etat.rejetees > 0) '${etat.rejetees} refusée(s) par le serveur',
+            if (derniere != null)
+              'À jour · ${DateFormat.Hm().format(derniere)}',
+          ].join(' · ');
+    if (texte.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
         children: [
-          if (session.horsLigne)
-            const _Information(
-              icone: Icons.cloud_off,
-              texte: 'Hors ligne : vos informations seront mises à jour au retour du réseau.',
+          Icon(
+            etat.horsLigne ? Icons.cloud_off : Icons.cloud_done_outlined,
+            size: 16,
+            color: theme.colorScheme.outline,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              texte,
+              key: const ValueKey('etat-synchro'),
+              style: theme.textTheme.bodySmall,
             ),
-          if (session.boutique.statut == 'essai' && finEssai != null)
-            _Information(
-              icone: Icons.event,
-              texte: "Période d'essai jusqu'au ${formaterDate(finEssai)}.",
-            ),
-          GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            // Hauteur fixe : les titres sur deux lignes tiennent sur l'Infinix Note 11.
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              mainAxisExtent: 148,
-            ),
-            children: [for (final m in visibles) _Tuile(module: m)],
           ),
         ],
       ),

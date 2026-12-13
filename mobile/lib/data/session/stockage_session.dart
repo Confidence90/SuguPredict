@@ -13,6 +13,12 @@ abstract class StockageSession {
   Future<void> ecrireJetons(Jetons jetons);
   Future<Profil?> lireProfil();
   Future<void> ecrireProfil(Profil profil);
+
+  /// Empreinte du PIN (jamais le PIN) du membre connecté sur ce téléphone (SP-14).
+  Future<String?> lirePin(String membreId);
+  Future<void> ecrirePin(String membreId, String? empreinte);
+
+  /// Efface la session et le PIN : il faudra se reconnecter avec le mot de passe.
   Future<void> effacer();
 }
 
@@ -23,6 +29,7 @@ class StockageSecurise implements StockageSession {
   final FlutterSecureStorage _stockage;
   static const _cleJetons = 'jetons';
   static const _cleProfil = 'profil';
+  static const _clePin = 'pin';
 
   Future<Map<String, dynamic>?> _lire(String cle) async {
     final texte = await _stockage.read(key: cle);
@@ -56,9 +63,27 @@ class StockageSecurise implements StockageSession {
       _stockage.write(key: _cleProfil, value: jsonEncode(profil.toJson()));
 
   @override
+  Future<String?> lirePin(String membreId) async {
+    final json = await _lire(_clePin);
+    return json != null && json['membre'] == membreId
+        ? json['empreinte'] as String?
+        : null;
+  }
+
+  @override
+  Future<void> ecrirePin(String membreId, String? empreinte) =>
+      empreinte == null
+      ? _stockage.delete(key: _clePin)
+      : _stockage.write(
+          key: _clePin,
+          value: jsonEncode({'membre': membreId, 'empreinte': empreinte}),
+        );
+
+  @override
   Future<void> effacer() async {
     await _stockage.delete(key: _cleJetons);
     await _stockage.delete(key: _cleProfil);
+    await _stockage.delete(key: _clePin);
   }
 }
 
@@ -66,6 +91,7 @@ class StockageSecurise implements StockageSession {
 class StockageMemoire implements StockageSession {
   Jetons? jetons;
   Profil? profil;
+  final pins = <String, String>{};
 
   @override
   Future<Jetons?> lireJetons() async => jetons;
@@ -80,8 +106,16 @@ class StockageMemoire implements StockageSession {
   Future<void> ecrireProfil(Profil valeur) async => profil = valeur;
 
   @override
+  Future<String?> lirePin(String membreId) async => pins[membreId];
+
+  @override
+  Future<void> ecrirePin(String membreId, String? empreinte) async =>
+      empreinte == null ? pins.remove(membreId) : pins[membreId] = empreinte;
+
+  @override
   Future<void> effacer() async {
     jetons = null;
     profil = null;
+    pins.clear();
   }
 }

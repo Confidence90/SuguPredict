@@ -166,6 +166,8 @@ class Profil {
     required this.boutique,
     required this.membre,
     required this.permissions,
+    this.pinDefini = false,
+    this.dernierNumeroRecu,
   });
 
   factory Profil.fromJson(Map<String, dynamic> json) => Profil(
@@ -179,18 +181,26 @@ class Profil {
         ? null
         : Membre.fromJson(json['membre'] as Map<String, dynamic>),
     permissions: (json['permissions'] as List).cast<String>().toSet(),
+    pinDefini: (json['pin_defini'] as bool?) ?? false,
+    dernierNumeroRecu: json['dernier_numero_recu'] as String?,
   );
 
   final Utilisateur utilisateur;
   final Boutique? boutique;
   final Membre? membre;
   final Set<String> permissions;
+  final bool pinDefini;
+
+  /// Dernier reçu connu du serveur pour ce membre : un nouveau téléphone repart du suivant.
+  final String? dernierNumeroRecu;
 
   Map<String, dynamic> toJson() => {
     'utilisateur': utilisateur.toJson(),
     'boutique': boutique?.toJson(),
     'membre': membre?.toJson(),
     'permissions': permissions.toList()..sort(),
+    'pin_defini': pinDefini,
+    'dernier_numero_recu': dernierNumeroRecu,
   };
 }
 

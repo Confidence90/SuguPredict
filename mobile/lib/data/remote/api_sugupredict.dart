@@ -171,4 +171,78 @@ class ApiSugupredict {
         );
         return Employe.fromJson(_json(r.data));
       });
+
+  // --- PIN (SP-14) -------------------------------------------------------------------------
+
+  Future<void> definirPin(String pin) => _client.appel((dio) async {
+    await dio.post('moi/pin', data: {'pin': pin});
+  });
+
+  // --- Catalogue (SP-20, SP-21, SP-22) -----------------------------------------------------
+
+  Future<Map<String, dynamic>> creerCategorie({
+    required String id,
+    required String nom,
+  }) => _client.appel((dio) async {
+    final r = await dio.post('categories', data: {'id': id, 'nom': nom});
+    return _json(r.data);
+  });
+
+  Future<Map<String, dynamic>> creerUnite({
+    required String id,
+    required String code,
+    required String libelle,
+    required bool decimale,
+  }) => _client.appel((dio) async {
+    final r = await dio.post(
+      'unites',
+      data: {'id': id, 'code': code, 'libelle': libelle, 'decimale': decimale},
+    );
+    return _json(r.data);
+  });
+
+  /// Création si `nouveau`, sinon modification partielle.
+  Future<Map<String, dynamic>> enregistrerProduit(
+    String id,
+    Map<String, dynamic> champs, {
+    required bool nouveau,
+  }) => _client.appel((dio) async {
+    final r = nouveau
+        ? await dio.post('produits', data: {'id': id, ...champs})
+        : await dio.patch('produits/$id', data: champs);
+    return _json(r.data);
+  });
+
+  // --- Synchronisation (SP-60 à SP-62) -----------------------------------------------------
+
+  Future<void> enregistrerAppareil({
+    required String id,
+    required String modele,
+    required String versionApp,
+  }) => _client.appel((dio) async {
+    await dio.post(
+      'appareils',
+      data: {'id': id, 'modele': modele, 'version_app': versionApp},
+    );
+  });
+
+  Future<Map<String, dynamic>> pousser(
+    String appareilId,
+    List<Map<String, dynamic>> operations,
+  ) => _client.appel((dio) async {
+    final r = await dio.post(
+      'sync/push',
+      data: {'appareil_id': appareilId, 'operations': operations},
+    );
+    return _json(r.data);
+  });
+
+  Future<Map<String, dynamic>> tirer(int depuis, {int limite = 500}) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'sync/pull',
+          queryParameters: {'depuis': depuis, 'limite': limite},
+        );
+        return _json(r.data);
+      });
 }
