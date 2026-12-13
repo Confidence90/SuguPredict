@@ -30,7 +30,6 @@ jobs:
     env:
       DATABASE_URL: postgres://sugupredict:sugupredict@localhost:5432/sugupredict
       DJANGO_SECRET_KEY: ci-seulement
-      DJANGO_SECURE_SSL_REDIRECT: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
