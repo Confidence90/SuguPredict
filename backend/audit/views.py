@@ -4,6 +4,7 @@ from rest_framework import generics, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from boutiques.models import Membre
 from boutiques.permissions import APermission
 from commun.periodes import bornes, lire_jour
 
@@ -137,7 +138,31 @@ class ActionsVue(APIView):
         return Response([{"action": a, "libelle": libelle(a)} for a in actions])
 
 
+class MembresJournalVue(APIView):
+    """Employés présents dans le journal, pour le filtre « par employé » (gérant, comptable)."""
+
+    permission_classes = [APermission("audit.consulter")]
+
+    @extend_schema(
+        summary="Auteurs du journal",
+        tags=["audit"],
+        responses=serializers.ListSerializer(
+            child=serializers.DictField(child=serializers.CharField())
+        ),
+    )
+    def get(self, request):
+        boutique = request.user.membre.boutique
+        membres = Membre.objects.filter(boutique=boutique).select_related("utilisateur")
+        return Response(
+            [
+                {"id": str(m.pk), "nom": m.utilisateur.nom_complet, "role": m.role}
+                for m in membres.order_by("utilisateur__nom_complet")
+            ]
+        )
+
+
 urlpatterns = [
     path("audit", JournalVue.as_view(), name="audit"),
     path("audit/actions", ActionsVue.as_view(), name="audit-actions"),
+    path("audit/membres", MembresJournalVue.as_view(), name="audit-membres"),
 ]

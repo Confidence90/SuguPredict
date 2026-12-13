@@ -32,7 +32,14 @@ def valider_mot_de_passe(valeur, utilisateur=None):
 class UtilisateurSerializer(serializers.ModelSerializer):
     class Meta:
         model = Utilisateur
-        fields = ["id", "telephone", "nom_complet", "est_verifie", "doit_changer_mot_de_passe"]
+        fields = [
+            "id",
+            "telephone",
+            "nom_complet",
+            "est_verifie",
+            "doit_changer_mot_de_passe",
+            "est_admin_plateforme",
+        ]
         read_only_fields = fields
 
 

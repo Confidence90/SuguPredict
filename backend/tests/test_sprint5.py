@@ -270,6 +270,8 @@ def test_journal_d_audit_filtre(journee, client_de):
     assert api.get(f"/api/v1/audit?du={jour()}&au={jour()}").data["total"] == tout["total"]
     liste = api.get("/api/v1/audit/actions").data
     assert {"action": "stock.ajuste", "libelle": "Stock ajusté"} in liste
+    noms = {m["nom"] for m in api.get("/api/v1/audit/membres").data}
+    assert journee.magasinier.utilisateur.nom_complet in noms
     assert client_de(journee.comptable).get("/api/v1/audit").status_code == 200
     assert client_de(journee.caissier).get("/api/v1/audit").status_code == 403
 
@@ -348,6 +350,7 @@ def test_reinitialisation_de_l_acces_du_gerant(journee, admin, api):
     )
     assert nouveau.status_code == 200
     assert nouveau.data["utilisateur"]["doit_changer_mot_de_passe"] is True
+    assert nouveau.data["utilisateur"]["est_admin_plateforme"] is False
     r = api.post("/api/v1/auth/rafraichir", {"rafraichissement": rafraichissement})
     assert r.status_code == 401
     entree = JournalAudit.objects.get(action="plateforme.acces_gerant_reinitialise")
