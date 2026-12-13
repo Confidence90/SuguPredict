@@ -1,0 +1,98 @@
+name: Mobile (version pilote)
+
+# APK signé à installer chez les commerçants. Lancé par une étiquette « mobile-v1.0.0 » ou à la
+# main (Actions → Mobile (version pilote) → Run workflow). Prérequis : docs/exploitation.md,
+# section « Version mobile signée ».
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk-signe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      API_URL: ${{ vars.API_URL_PROD }}
+      SUPPORT_WHATSAPP: ${{ vars.SUPPORT_WHATSAPP || '22390117051' }}
+    steps:
+      - name: Prérequis présents
+        env:
+          MDP_CLES: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MDP_CLE: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          manque=""
+          [ -n "$KEYSTORE_BASE64" ] || manque="$manque secret ANDROID_KEYSTORE_BASE64;"
+          [ -n "$MDP_CLES" ] || manque="$manque secret ANDROID_KEYSTORE_PASSWORD;"
+          [ -n "$ALIAS" ] || manque="$manque secret ANDROID_KEY_ALIAS;"
+          [ -n "$MDP_CLE" ] || manque="$manque secret ANDROID_KEY_PASSWORD;"
+          case "$API_URL" in
+            https://*) ;;
+            *) manque="$manque variable API_URL_PROD (https://…/api/v1);" ;;
+          esac
+          if [ -n "$manque" ]; then
+            echo "::error::Manquant :$manque voir docs/exploitation.md"
+            exit 1
+          fi
+        working-directory: .
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - name: Tests
+        run: |
+          flutter pub get
+          flutter test
+      - name: Clé de signature
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sugupredict.jks"
+          echo "SUGUPREDICT_KEYSTORE=$RUNNER_TEMP/sugupredict.jks" >> "$GITHUB_ENV"
+      - name: Construire l'APK signé
+        env:
+          SUGUPREDICT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SUGUPREDICT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SUGUPREDICT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # Le numéro de version Android augmente à chaque construction : une mise à jour
+        # s'installe toujours par-dessus la précédente.
+        run: >
+          flutter build apk --release
+          --build-number=${{ github.run_number }}
+          --dart-define=API_URL=$API_URL
+          --dart-define=SUPPORT_WHATSAPP=$SUPPORT_WHATSAPP
+      - name: Vérifier la signature (pas la clé de debug)
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | tee signature.txt
+          if grep -q "CN=Android Debug" signature.txt; then
+            echo "::error::APK signé avec la clé de debug."
+            exit 1
+          fi
+          version=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
+          nom="sugupredict-$version-${{ github.run_number }}.apk"
+          mv "$apk" "$nom"
+          sha256sum "$nom" > "$nom.sha256"
+          echo "NOM_APK=$nom" >> "$GITHUB_ENV"
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sugupredict.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sugupredict-apk-pilote
+          path: |
+            mobile/${{ env.NOM_APK }}
+            mobile/${{ env.NOM_APK }}.sha256
+            mobile/signature.txt

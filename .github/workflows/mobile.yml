@@ -63,3 +63,17 @@ jobs:
         with:
           name: sugupredict-apk-debug
           path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+      - name: Signature « release » (clé jetable, jamais distribuée)
+        # Vérifie le chemin de signature de android/app/build.gradle.kts sans la vraie clé.
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/essai.jks" -alias essai \
+            -keyalg RSA -keysize 2048 -validity 1 -storepass essai-ci -keypass essai-ci \
+            -dname "CN=SuguPredict CI essai"
+          SUGUPREDICT_KEYSTORE="$RUNNER_TEMP/essai.jks" \
+          SUGUPREDICT_KEYSTORE_PASSWORD=essai-ci SUGUPREDICT_KEY_ALIAS=essai \
+          SUGUPREDICT_KEY_PASSWORD=essai-ci \
+            flutter build apk --release --dart-define=API_URL=https://exemple.invalid/api/v1
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk \
+            | tee signature.txt
+          grep -q "CN=SuguPredict CI essai" signature.txt
