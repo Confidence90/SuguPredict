@@ -1,4 +1,5 @@
 import '../../domain/modeles.dart';
+import '../../domain/ventes.dart';
 import 'client_api.dart';
 
 class ResultatInscription {
@@ -244,5 +245,19 @@ class ApiSugupredict {
           queryParameters: {'depuis': depuis, 'limite': limite},
         );
         return _json(r.data);
+      });
+
+  // --- Historique des ventes (SP-35, M10) ------------------------------------------------
+
+  /// Ventes du jour [du] au jour [au] inclus (format AAAA-MM-JJ), les plus récentes d'abord.
+  Future<List<VenteHistorique>> ventes({String? du, String? au}) =>
+      _client.appel((dio) async {
+        final r = await dio.get(
+          'ventes',
+          queryParameters: {'du': ?du, 'au': ?au, 'taille': 200},
+        );
+        return (_json(r.data)['resultats'] as List)
+            .map((v) => VenteHistorique.fromJson(v as Map<String, dynamic>))
+            .toList();
       });
 }

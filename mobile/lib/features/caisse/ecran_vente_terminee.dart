@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routeur.dart';
 import '../../core/formats.dart';
 import '../../data/ventes/service_vente.dart';
+import '../recu/boutons_partage.dart';
 
-/// Confirmation de la vente : numéro de reçu, monnaie à rendre, état de l'envoi.
-/// Le reçu partageable (M09, SP-34) arrive au sprint 3.
+/// M09 — Confirmation de la vente : numéro de reçu, monnaie à rendre, état de l'envoi et
+/// partage du reçu (SP-34).
 class EcranVenteTerminee extends StatelessWidget {
   const EcranVenteTerminee({super.key, required this.resultat});
 
@@ -66,7 +67,9 @@ class EcranVenteTerminee extends StatelessWidget {
                 key: const ValueKey('etat-envoi'),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
+              BoutonsPartageRecu(recu: resultat.recu),
+              const SizedBox(height: 12),
               FilledButton(
                 key: const ValueKey('nouvelle-vente'),
                 onPressed: () => context.go(Routes.caisse),

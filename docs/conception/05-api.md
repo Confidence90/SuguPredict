@@ -51,9 +51,9 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 
 | Méthode | Route | Rôle | Story |
 | --- | --- | --- | --- |
-| GET | `/ventes` | gérant, comptable ; filtres période, caissier, statut | SP-71 |
+| GET | `/ventes` | gérant, comptable : toutes ; caissier : les siennes. Filtres `du`, `au` (AAAA-MM-JJ), `caissier`, `statut` | SP-35, SP-71 |
 | GET | `/ventes/{id}` | gérant, comptable, auteur | SP-34 |
-| GET | `/ventes/{id}/recu.pdf` | idem | SP-34 |
+| GET | `/ventes/{id}/recu.pdf` | non livré : le reçu PDF est produit sur le téléphone, même hors ligne | SP-34 |
 | POST | `/ventes/{id}/annulation` | gérant ; corps `{ "motif": "…" }` | SP-35 |
 | GET, POST, PATCH | `/clients` | gérant, caissier ; `?debiteurs=1` trie par solde | SP-33, SP-51 |
 | POST | `/clients/{id}/remboursements` | gérant, caissier | SP-52 |
@@ -82,6 +82,18 @@ La création d'une vente, d'une réception, d'un ajustement ou d'une dépense **
 | POST | `/sync/push` | membre actif | SP-61, SP-62 |
 | GET | `/sync/pull?depuis=&limite=` | membre actif | SP-60, SP-62 |
 | GET | `/sync/rejets` | gérant → opérations rejetées à vérifier | SP-64 |
+
+Types d'opération acceptés par `/sync/push` à la fin du sprint 3 :
+
+| Type | Payload | Droit |
+| --- | --- | --- |
+| `vente.enregistrer` | `vente_id`, `numero`, `client_id?`, `lignes[]`, `remise`, `remise_autorisee_par?`, `reglements[]` (vide si tout à crédit), `montant_credit` | `ventes.enregistrer` ; + `ventes.credit` si crédit ; + `ventes.remise` si remise ; hors plafond : gérant actif dans `remise_autorisee_par` |
+| `vente.annuler` | `vente_id`, `motif` (3 caractères au moins) | `ventes.annuler` |
+| `reception.enregistrer` | `reception_id`, `fournisseur_id?`, `lignes[]` (`ligne_id`, `produit_id`, `quantite`, `prix_achat_unitaire`) | `receptions.enregistrer` |
+| `client.enregistrer` | `id`, `nom`, `telephone?`, `plafond_credit?`, `archive?`, `version_base?` | `ventes.credit` |
+| `fournisseur.enregistrer` | `id`, `nom`, `telephone?`, `delai_livraison_jours?`, `archive?`, `version_base?` | `fournisseurs.gerer` |
+
+Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `client`, `produit`, `stock`.
 
 ## Rapports et audit (E7, E8)
 

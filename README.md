@@ -51,3 +51,4 @@ ruff check . && ruff format --check .
 | 0 | Décisions | Infinix Note 11 de référence, activation manuelle, pas de réutilisation d'E-Sugu, synchronisation validée |
 | 1 | Socle technique (SP-01 à SP-05), comptes et rôles (SP-10 à SP-13) | Backend et application mobile livrés ; console web à faire |
 | 2 | Catalogue et première vente (SP-14, SP-15, SP-20 à SP-24, SP-30, SP-32, SP-60, SP-80, SP-82) | Backend et application mobile livrés ; console web à faire |
+| 3 | Caisse complète et ventes hors ligne (SP-31, SP-33 à SP-35, SP-40, SP-46, SP-61, SP-62) | Backend et application mobile livrés ; console web à faire |

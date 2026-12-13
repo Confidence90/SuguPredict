@@ -76,5 +76,7 @@ Future<String?> demanderTexte(
         );
       },
     ),
-  ).whenComplete(controleur.dispose);
+  );
+  // Pas de dispose() à la fermeture : la boîte de dialogue s'anime encore et lit le
+  // contrôleur ; il est libéré avec elle par le ramasse-miettes.
 }

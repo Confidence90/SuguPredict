@@ -9,6 +9,10 @@ abstract final class Droit {
   static const prixModifier = 'prix.modifier';
   static const ventesEnregistrer = 'ventes.enregistrer';
   static const ventesCredit = 'ventes.credit';
+  static const ventesRemise = 'ventes.remise';
+  static const ventesRemiseHorsPlafond = 'ventes.remise_hors_plafond';
+  static const ventesAnnuler = 'ventes.annuler';
+  static const fournisseursGerer = 'fournisseurs.gerer';
   static const receptionsEnregistrer = 'receptions.enregistrer';
   static const inventairesCompter = 'inventaires.compter';
   static const depensesEnregistrer = 'depenses.enregistrer';

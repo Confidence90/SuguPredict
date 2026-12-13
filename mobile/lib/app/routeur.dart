@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/ventes/service_vente.dart';
 import '../domain/etat_session.dart';
 import '../domain/permissions.dart';
+import '../domain/ventes.dart';
+import '../features/reception/ecran_reception.dart';
+import '../features/ventes/ecran_detail_vente.dart';
+import '../features/ventes/ecran_historique.dart';
 import '../features/accueil/ecran_accueil.dart';
 import '../features/accueil/ecran_bientot.dart';
 import '../features/auth/ecran_attente_activation.dart';
@@ -44,6 +48,9 @@ abstract final class Routes {
   static const panier = '/accueil/caisse/panier';
   static const encaissement = '/accueil/caisse/panier/encaissement';
   static const venteTerminee = '/accueil/caisse/vente-terminee';
+  static const ventes = '/accueil/ventes';
+  static const detailVente = '/accueil/ventes/detail';
+  static const reception = '/accueil/reception';
   static const catalogue = '/catalogue';
   static const produits = '/catalogue/produits';
   static const nouveauProduit = '/catalogue/produits/nouveau';
@@ -55,6 +62,8 @@ abstract final class Routes {
 const _droitsParRoute = {
   Routes.employes: Droit.membresGerer,
   Routes.caisse: Droit.ventesEnregistrer,
+  Routes.ventes: Droit.ventesEnregistrer,
+  Routes.reception: Droit.receptionsEnregistrer,
   Routes.catalogue: Droit.catalogueModifier,
 };
 
@@ -179,6 +188,20 @@ final routeurProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          GoRoute(
+            path: 'ventes',
+            builder: (_, _) => const EcranHistorique(),
+            routes: [
+              GoRoute(
+                path: 'detail',
+                builder: (_, etat) => switch (etat.extra) {
+                  final VenteHistorique v => EcranDetailVente(vente: v),
+                  _ => const EcranHistorique(),
+                },
+              ),
+            ],
+          ),
+          GoRoute(path: 'reception', builder: (_, _) => const EcranReception()),
         ],
       ),
       GoRoute(

@@ -23,6 +23,13 @@ class BilanEnvoi {
   final int restantes;
 }
 
+class EnAttente {
+  const EnAttente({required this.stock, required this.credit});
+
+  final Map<String, int> stock;
+  final Map<String, int> credit;
+}
+
 /// Synchronisation avec le serveur (docs/conception/04-synchronisation.md) :
 /// enregistrement de l'appareil, envoi de la file d'opérations, puis réception des changements.
 class ServiceSynchro {
@@ -155,7 +162,15 @@ class ServiceSynchro {
     }
   }
 
-  static const _ordre = ['unite', 'categorie', 'produit', 'stock'];
+  static const _ordre = [
+    'membre',
+    'unite',
+    'categorie',
+    'fournisseur',
+    'client',
+    'produit',
+    'stock',
+  ];
 
   /// Applique une page de changements. Le stock reçu est celui du serveur ; on y retire les
   /// ventes encore en attente sur ce téléphone pour que l'affichage reste juste.
@@ -168,7 +183,7 @@ class ServiceSynchro {
             .indexOf(a['entite'] as String)
             .compareTo(_ordre.indexOf(b['entite'] as String)),
       );
-    Map<String, int>? enAttente;
+    EnAttente? enAttente;
     for (final c in tries) {
       final d = c['donnees'] as Map<String, dynamic>;
       switch (c['entite']) {
@@ -215,39 +230,94 @@ class ServiceSynchro {
                 ),
               );
         case 'stock':
-          enAttente ??= await _ventesEnAttenteParProduit();
+          enAttente ??= await operationsEnAttenteParObjet();
           final produitId = d['produit_id'] as String;
           final serveur = lireQuantite(d['quantite'] as String) ?? 0;
           await (base.update(
             base.produits,
           )..where((p) => p.id.equals(produitId))).write(
             ProduitsCompanion(
-              stock: Value(serveur - (enAttente[produitId] ?? 0)),
+              stock: Value(serveur + (enAttente.stock[produitId] ?? 0)),
             ),
           );
+        case 'client':
+          enAttente ??= await operationsEnAttenteParObjet();
+          final id = d['id'] as String;
+          await base
+              .into(base.clients)
+              .insertOnConflictUpdate(
+                ClientsCompanion.insert(
+                  id: id,
+                  nom: d['nom'] as String,
+                  telephone: Value((d['telephone'] as String?) ?? ''),
+                  plafondCredit: Value(d['plafond_credit'] as int?),
+                  solde: Value(
+                    (d['solde_du'] as int) + (enAttente.credit[id] ?? 0),
+                  ),
+                  archive: Value(d['archive'] as bool),
+                ),
+              );
+        case 'fournisseur':
+          await base
+              .into(base.fournisseurs)
+              .insertOnConflictUpdate(
+                FournisseursCompanion.insert(
+                  id: d['id'] as String,
+                  nom: d['nom'] as String,
+                  telephone: Value((d['telephone'] as String?) ?? ''),
+                  delaiLivraisonJours: Value(
+                    d['delai_livraison_jours'] as int?,
+                  ),
+                  archive: Value(d['archive'] as bool),
+                ),
+              );
+        case 'membre':
+          await base
+              .into(base.membres)
+              .insertOnConflictUpdate(
+                MembresCompanion.insert(
+                  id: d['id'] as String,
+                  nom: d['nom'] as String,
+                  role: d['role'] as String,
+                  prefixeRecu: d['prefixe_recu'] as String,
+                  actif: Value(d['actif'] as bool),
+                  pinEmpreinte: Value(d['pin_empreinte'] as String?),
+                ),
+              );
       }
     }
   }
 
-  Future<Map<String, int>> _ventesEnAttenteParProduit() async {
-    final ops =
-        await (base.select(base.operations)..where(
-              (o) =>
-                  o.etat.equals('en_attente') &
-                  o.type.equals('vente.enregistrer'),
-            ))
-            .get();
-    final total = <String, int>{};
+  /// Effet des opérations encore en attente sur le stock (en millièmes) et sur la dette des
+  /// clients : le serveur ne les connaît pas encore, le téléphone doit les garder à l'affichage.
+  Future<EnAttente> operationsEnAttenteParObjet() async {
+    final ops = await (base.select(
+      base.operations,
+    )..where((o) => o.etat.equals('en_attente'))).get();
+    final stock = <String, int>{};
+    final credit = <String, int>{};
     for (final op in ops) {
       final payload = jsonDecode(op.payload) as Map<String, dynamic>;
+      final signe = switch (op.type) {
+        'vente.enregistrer' => -1,
+        'reception.enregistrer' => 1,
+        _ => 0,
+      };
+      if (signe == 0) continue;
       for (final l
           in (payload['lignes'] as List).cast<Map<String, dynamic>>()) {
         final id = l['produit_id'] as String;
-        total[id] =
-            (total[id] ?? 0) + (lireQuantite(l['quantite'] as String) ?? 0);
+        stock[id] =
+            (stock[id] ?? 0) +
+            signe * (lireQuantite(l['quantite'] as String) ?? 0);
+      }
+      final clientId = payload['client_id'] as String?;
+      final montant = (payload['montant_credit'] as int?) ?? 0;
+      if (clientId != null && montant > 0) {
+        credit[clientId] = (credit[clientId] ?? 0) + montant;
       }
     }
-    return total;
+    return EnAttente(stock: stock, credit: credit);
   }
 
   /// Synchronisation complète : appareil, envoi, réception.

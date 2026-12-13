@@ -44,6 +44,18 @@ void main() {
       expect(EmpreintePin.verifier('4826', 'n_importe_quoi'), isFalse);
     });
 
+    test('même format que Django : une empreinte du serveur se vérifie ici', () {
+      // HacheurPin().encode('4826', 'abcdefghijklmnopqrstuv') côté backend.
+      const serveur =
+          r'pbkdf2_sha256$20000$abcdefghijklmnopqrstuv$J+3dDea5GIFPtw1a/ZRyIPm4MOPXPVjG4j6PE0PmFdk=';
+      expect(EmpreintePin.verifier('4826', serveur), isTrue);
+      expect(EmpreintePin.verifier('4827', serveur), isFalse);
+      expect(
+        EmpreintePin.calculer('4826', sel: 'abcdefghijklmnopqrstuv'),
+        serveur,
+      );
+    });
+
     test('deux empreintes du même PIN diffèrent (sel aléatoire)', () {
       expect(
         EmpreintePin.calculer('4826'),

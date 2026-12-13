@@ -1330,6 +1330,1201 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
   }
 }
 
+class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ClientsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _telephoneMeta = const VerificationMeta(
+    'telephone',
+  );
+  @override
+  late final GeneratedColumn<String> telephone = GeneratedColumn<String>(
+    'telephone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _plafondCreditMeta = const VerificationMeta(
+    'plafondCredit',
+  );
+  @override
+  late final GeneratedColumn<int> plafondCredit = GeneratedColumn<int>(
+    'plafond_credit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _soldeMeta = const VerificationMeta('solde');
+  @override
+  late final GeneratedColumn<int> solde = GeneratedColumn<int>(
+    'solde',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _archiveMeta = const VerificationMeta(
+    'archive',
+  );
+  @override
+  late final GeneratedColumn<bool> archive = GeneratedColumn<bool>(
+    'archive',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archive" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nom,
+    telephone,
+    plafondCredit,
+    solde,
+    archive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'clients';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Client> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('telephone')) {
+      context.handle(
+        _telephoneMeta,
+        telephone.isAcceptableOrUnknown(data['telephone']!, _telephoneMeta),
+      );
+    }
+    if (data.containsKey('plafond_credit')) {
+      context.handle(
+        _plafondCreditMeta,
+        plafondCredit.isAcceptableOrUnknown(
+          data['plafond_credit']!,
+          _plafondCreditMeta,
+        ),
+      );
+    }
+    if (data.containsKey('solde')) {
+      context.handle(
+        _soldeMeta,
+        solde.isAcceptableOrUnknown(data['solde']!, _soldeMeta),
+      );
+    }
+    if (data.containsKey('archive')) {
+      context.handle(
+        _archiveMeta,
+        archive.isAcceptableOrUnknown(data['archive']!, _archiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Client map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Client(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      telephone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}telephone'],
+      )!,
+      plafondCredit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plafond_credit'],
+      ),
+      solde: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}solde'],
+      )!,
+      archive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archive'],
+      )!,
+    );
+  }
+
+  @override
+  $ClientsTable createAlias(String alias) {
+    return $ClientsTable(attachedDatabase, alias);
+  }
+}
+
+class Client extends DataClass implements Insertable<Client> {
+  final String id;
+  final String nom;
+  final String telephone;
+  final int? plafondCredit;
+  final int solde;
+  final bool archive;
+  const Client({
+    required this.id,
+    required this.nom,
+    required this.telephone,
+    this.plafondCredit,
+    required this.solde,
+    required this.archive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['nom'] = Variable<String>(nom);
+    map['telephone'] = Variable<String>(telephone);
+    if (!nullToAbsent || plafondCredit != null) {
+      map['plafond_credit'] = Variable<int>(plafondCredit);
+    }
+    map['solde'] = Variable<int>(solde);
+    map['archive'] = Variable<bool>(archive);
+    return map;
+  }
+
+  ClientsCompanion toCompanion(bool nullToAbsent) {
+    return ClientsCompanion(
+      id: Value(id),
+      nom: Value(nom),
+      telephone: Value(telephone),
+      plafondCredit: plafondCredit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plafondCredit),
+      solde: Value(solde),
+      archive: Value(archive),
+    );
+  }
+
+  factory Client.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Client(
+      id: serializer.fromJson<String>(json['id']),
+      nom: serializer.fromJson<String>(json['nom']),
+      telephone: serializer.fromJson<String>(json['telephone']),
+      plafondCredit: serializer.fromJson<int?>(json['plafondCredit']),
+      solde: serializer.fromJson<int>(json['solde']),
+      archive: serializer.fromJson<bool>(json['archive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'nom': serializer.toJson<String>(nom),
+      'telephone': serializer.toJson<String>(telephone),
+      'plafondCredit': serializer.toJson<int?>(plafondCredit),
+      'solde': serializer.toJson<int>(solde),
+      'archive': serializer.toJson<bool>(archive),
+    };
+  }
+
+  Client copyWith({
+    String? id,
+    String? nom,
+    String? telephone,
+    Value<int?> plafondCredit = const Value.absent(),
+    int? solde,
+    bool? archive,
+  }) => Client(
+    id: id ?? this.id,
+    nom: nom ?? this.nom,
+    telephone: telephone ?? this.telephone,
+    plafondCredit: plafondCredit.present
+        ? plafondCredit.value
+        : this.plafondCredit,
+    solde: solde ?? this.solde,
+    archive: archive ?? this.archive,
+  );
+  Client copyWithCompanion(ClientsCompanion data) {
+    return Client(
+      id: data.id.present ? data.id.value : this.id,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      telephone: data.telephone.present ? data.telephone.value : this.telephone,
+      plafondCredit: data.plafondCredit.present
+          ? data.plafondCredit.value
+          : this.plafondCredit,
+      solde: data.solde.present ? data.solde.value : this.solde,
+      archive: data.archive.present ? data.archive.value : this.archive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Client(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('telephone: $telephone, ')
+          ..write('plafondCredit: $plafondCredit, ')
+          ..write('solde: $solde, ')
+          ..write('archive: $archive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, nom, telephone, plafondCredit, solde, archive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Client &&
+          other.id == this.id &&
+          other.nom == this.nom &&
+          other.telephone == this.telephone &&
+          other.plafondCredit == this.plafondCredit &&
+          other.solde == this.solde &&
+          other.archive == this.archive);
+}
+
+class ClientsCompanion extends UpdateCompanion<Client> {
+  final Value<String> id;
+  final Value<String> nom;
+  final Value<String> telephone;
+  final Value<int?> plafondCredit;
+  final Value<int> solde;
+  final Value<bool> archive;
+  final Value<int> rowid;
+  const ClientsCompanion({
+    this.id = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.telephone = const Value.absent(),
+    this.plafondCredit = const Value.absent(),
+    this.solde = const Value.absent(),
+    this.archive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ClientsCompanion.insert({
+    required String id,
+    required String nom,
+    this.telephone = const Value.absent(),
+    this.plafondCredit = const Value.absent(),
+    this.solde = const Value.absent(),
+    this.archive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       nom = Value(nom);
+  static Insertable<Client> custom({
+    Expression<String>? id,
+    Expression<String>? nom,
+    Expression<String>? telephone,
+    Expression<int>? plafondCredit,
+    Expression<int>? solde,
+    Expression<bool>? archive,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nom != null) 'nom': nom,
+      if (telephone != null) 'telephone': telephone,
+      if (plafondCredit != null) 'plafond_credit': plafondCredit,
+      if (solde != null) 'solde': solde,
+      if (archive != null) 'archive': archive,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ClientsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? nom,
+    Value<String>? telephone,
+    Value<int?>? plafondCredit,
+    Value<int>? solde,
+    Value<bool>? archive,
+    Value<int>? rowid,
+  }) {
+    return ClientsCompanion(
+      id: id ?? this.id,
+      nom: nom ?? this.nom,
+      telephone: telephone ?? this.telephone,
+      plafondCredit: plafondCredit ?? this.plafondCredit,
+      solde: solde ?? this.solde,
+      archive: archive ?? this.archive,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (telephone.present) {
+      map['telephone'] = Variable<String>(telephone.value);
+    }
+    if (plafondCredit.present) {
+      map['plafond_credit'] = Variable<int>(plafondCredit.value);
+    }
+    if (solde.present) {
+      map['solde'] = Variable<int>(solde.value);
+    }
+    if (archive.present) {
+      map['archive'] = Variable<bool>(archive.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClientsCompanion(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('telephone: $telephone, ')
+          ..write('plafondCredit: $plafondCredit, ')
+          ..write('solde: $solde, ')
+          ..write('archive: $archive, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FournisseursTable extends Fournisseurs
+    with TableInfo<$FournisseursTable, Fournisseur> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FournisseursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _telephoneMeta = const VerificationMeta(
+    'telephone',
+  );
+  @override
+  late final GeneratedColumn<String> telephone = GeneratedColumn<String>(
+    'telephone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _delaiLivraisonJoursMeta =
+      const VerificationMeta('delaiLivraisonJours');
+  @override
+  late final GeneratedColumn<int> delaiLivraisonJours = GeneratedColumn<int>(
+    'delai_livraison_jours',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archiveMeta = const VerificationMeta(
+    'archive',
+  );
+  @override
+  late final GeneratedColumn<bool> archive = GeneratedColumn<bool>(
+    'archive',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archive" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nom,
+    telephone,
+    delaiLivraisonJours,
+    archive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fournisseurs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Fournisseur> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('telephone')) {
+      context.handle(
+        _telephoneMeta,
+        telephone.isAcceptableOrUnknown(data['telephone']!, _telephoneMeta),
+      );
+    }
+    if (data.containsKey('delai_livraison_jours')) {
+      context.handle(
+        _delaiLivraisonJoursMeta,
+        delaiLivraisonJours.isAcceptableOrUnknown(
+          data['delai_livraison_jours']!,
+          _delaiLivraisonJoursMeta,
+        ),
+      );
+    }
+    if (data.containsKey('archive')) {
+      context.handle(
+        _archiveMeta,
+        archive.isAcceptableOrUnknown(data['archive']!, _archiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Fournisseur map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Fournisseur(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      telephone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}telephone'],
+      )!,
+      delaiLivraisonJours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delai_livraison_jours'],
+      ),
+      archive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archive'],
+      )!,
+    );
+  }
+
+  @override
+  $FournisseursTable createAlias(String alias) {
+    return $FournisseursTable(attachedDatabase, alias);
+  }
+}
+
+class Fournisseur extends DataClass implements Insertable<Fournisseur> {
+  final String id;
+  final String nom;
+  final String telephone;
+  final int? delaiLivraisonJours;
+  final bool archive;
+  const Fournisseur({
+    required this.id,
+    required this.nom,
+    required this.telephone,
+    this.delaiLivraisonJours,
+    required this.archive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['nom'] = Variable<String>(nom);
+    map['telephone'] = Variable<String>(telephone);
+    if (!nullToAbsent || delaiLivraisonJours != null) {
+      map['delai_livraison_jours'] = Variable<int>(delaiLivraisonJours);
+    }
+    map['archive'] = Variable<bool>(archive);
+    return map;
+  }
+
+  FournisseursCompanion toCompanion(bool nullToAbsent) {
+    return FournisseursCompanion(
+      id: Value(id),
+      nom: Value(nom),
+      telephone: Value(telephone),
+      delaiLivraisonJours: delaiLivraisonJours == null && nullToAbsent
+          ? const Value.absent()
+          : Value(delaiLivraisonJours),
+      archive: Value(archive),
+    );
+  }
+
+  factory Fournisseur.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Fournisseur(
+      id: serializer.fromJson<String>(json['id']),
+      nom: serializer.fromJson<String>(json['nom']),
+      telephone: serializer.fromJson<String>(json['telephone']),
+      delaiLivraisonJours: serializer.fromJson<int?>(
+        json['delaiLivraisonJours'],
+      ),
+      archive: serializer.fromJson<bool>(json['archive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'nom': serializer.toJson<String>(nom),
+      'telephone': serializer.toJson<String>(telephone),
+      'delaiLivraisonJours': serializer.toJson<int?>(delaiLivraisonJours),
+      'archive': serializer.toJson<bool>(archive),
+    };
+  }
+
+  Fournisseur copyWith({
+    String? id,
+    String? nom,
+    String? telephone,
+    Value<int?> delaiLivraisonJours = const Value.absent(),
+    bool? archive,
+  }) => Fournisseur(
+    id: id ?? this.id,
+    nom: nom ?? this.nom,
+    telephone: telephone ?? this.telephone,
+    delaiLivraisonJours: delaiLivraisonJours.present
+        ? delaiLivraisonJours.value
+        : this.delaiLivraisonJours,
+    archive: archive ?? this.archive,
+  );
+  Fournisseur copyWithCompanion(FournisseursCompanion data) {
+    return Fournisseur(
+      id: data.id.present ? data.id.value : this.id,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      telephone: data.telephone.present ? data.telephone.value : this.telephone,
+      delaiLivraisonJours: data.delaiLivraisonJours.present
+          ? data.delaiLivraisonJours.value
+          : this.delaiLivraisonJours,
+      archive: data.archive.present ? data.archive.value : this.archive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Fournisseur(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('telephone: $telephone, ')
+          ..write('delaiLivraisonJours: $delaiLivraisonJours, ')
+          ..write('archive: $archive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, nom, telephone, delaiLivraisonJours, archive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Fournisseur &&
+          other.id == this.id &&
+          other.nom == this.nom &&
+          other.telephone == this.telephone &&
+          other.delaiLivraisonJours == this.delaiLivraisonJours &&
+          other.archive == this.archive);
+}
+
+class FournisseursCompanion extends UpdateCompanion<Fournisseur> {
+  final Value<String> id;
+  final Value<String> nom;
+  final Value<String> telephone;
+  final Value<int?> delaiLivraisonJours;
+  final Value<bool> archive;
+  final Value<int> rowid;
+  const FournisseursCompanion({
+    this.id = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.telephone = const Value.absent(),
+    this.delaiLivraisonJours = const Value.absent(),
+    this.archive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FournisseursCompanion.insert({
+    required String id,
+    required String nom,
+    this.telephone = const Value.absent(),
+    this.delaiLivraisonJours = const Value.absent(),
+    this.archive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       nom = Value(nom);
+  static Insertable<Fournisseur> custom({
+    Expression<String>? id,
+    Expression<String>? nom,
+    Expression<String>? telephone,
+    Expression<int>? delaiLivraisonJours,
+    Expression<bool>? archive,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nom != null) 'nom': nom,
+      if (telephone != null) 'telephone': telephone,
+      if (delaiLivraisonJours != null)
+        'delai_livraison_jours': delaiLivraisonJours,
+      if (archive != null) 'archive': archive,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FournisseursCompanion copyWith({
+    Value<String>? id,
+    Value<String>? nom,
+    Value<String>? telephone,
+    Value<int?>? delaiLivraisonJours,
+    Value<bool>? archive,
+    Value<int>? rowid,
+  }) {
+    return FournisseursCompanion(
+      id: id ?? this.id,
+      nom: nom ?? this.nom,
+      telephone: telephone ?? this.telephone,
+      delaiLivraisonJours: delaiLivraisonJours ?? this.delaiLivraisonJours,
+      archive: archive ?? this.archive,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (telephone.present) {
+      map['telephone'] = Variable<String>(telephone.value);
+    }
+    if (delaiLivraisonJours.present) {
+      map['delai_livraison_jours'] = Variable<int>(delaiLivraisonJours.value);
+    }
+    if (archive.present) {
+      map['archive'] = Variable<bool>(archive.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FournisseursCompanion(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('telephone: $telephone, ')
+          ..write('delaiLivraisonJours: $delaiLivraisonJours, ')
+          ..write('archive: $archive, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MembresTable extends Membres with TableInfo<$MembresTable, MembreLocal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MembresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _prefixeRecuMeta = const VerificationMeta(
+    'prefixeRecu',
+  );
+  @override
+  late final GeneratedColumn<String> prefixeRecu = GeneratedColumn<String>(
+    'prefixe_recu',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actifMeta = const VerificationMeta('actif');
+  @override
+  late final GeneratedColumn<bool> actif = GeneratedColumn<bool>(
+    'actif',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("actif" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _pinEmpreinteMeta = const VerificationMeta(
+    'pinEmpreinte',
+  );
+  @override
+  late final GeneratedColumn<String> pinEmpreinte = GeneratedColumn<String>(
+    'pin_empreinte',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nom,
+    role,
+    prefixeRecu,
+    actif,
+    pinEmpreinte,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'membres';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MembreLocal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('prefixe_recu')) {
+      context.handle(
+        _prefixeRecuMeta,
+        prefixeRecu.isAcceptableOrUnknown(
+          data['prefixe_recu']!,
+          _prefixeRecuMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_prefixeRecuMeta);
+    }
+    if (data.containsKey('actif')) {
+      context.handle(
+        _actifMeta,
+        actif.isAcceptableOrUnknown(data['actif']!, _actifMeta),
+      );
+    }
+    if (data.containsKey('pin_empreinte')) {
+      context.handle(
+        _pinEmpreinteMeta,
+        pinEmpreinte.isAcceptableOrUnknown(
+          data['pin_empreinte']!,
+          _pinEmpreinteMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MembreLocal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MembreLocal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      prefixeRecu: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prefixe_recu'],
+      )!,
+      actif: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}actif'],
+      )!,
+      pinEmpreinte: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_empreinte'],
+      ),
+    );
+  }
+
+  @override
+  $MembresTable createAlias(String alias) {
+    return $MembresTable(attachedDatabase, alias);
+  }
+}
+
+class MembreLocal extends DataClass implements Insertable<MembreLocal> {
+  final String id;
+  final String nom;
+  final String role;
+  final String prefixeRecu;
+  final bool actif;
+  final String? pinEmpreinte;
+  const MembreLocal({
+    required this.id,
+    required this.nom,
+    required this.role,
+    required this.prefixeRecu,
+    required this.actif,
+    this.pinEmpreinte,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['nom'] = Variable<String>(nom);
+    map['role'] = Variable<String>(role);
+    map['prefixe_recu'] = Variable<String>(prefixeRecu);
+    map['actif'] = Variable<bool>(actif);
+    if (!nullToAbsent || pinEmpreinte != null) {
+      map['pin_empreinte'] = Variable<String>(pinEmpreinte);
+    }
+    return map;
+  }
+
+  MembresCompanion toCompanion(bool nullToAbsent) {
+    return MembresCompanion(
+      id: Value(id),
+      nom: Value(nom),
+      role: Value(role),
+      prefixeRecu: Value(prefixeRecu),
+      actif: Value(actif),
+      pinEmpreinte: pinEmpreinte == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pinEmpreinte),
+    );
+  }
+
+  factory MembreLocal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MembreLocal(
+      id: serializer.fromJson<String>(json['id']),
+      nom: serializer.fromJson<String>(json['nom']),
+      role: serializer.fromJson<String>(json['role']),
+      prefixeRecu: serializer.fromJson<String>(json['prefixeRecu']),
+      actif: serializer.fromJson<bool>(json['actif']),
+      pinEmpreinte: serializer.fromJson<String?>(json['pinEmpreinte']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'nom': serializer.toJson<String>(nom),
+      'role': serializer.toJson<String>(role),
+      'prefixeRecu': serializer.toJson<String>(prefixeRecu),
+      'actif': serializer.toJson<bool>(actif),
+      'pinEmpreinte': serializer.toJson<String?>(pinEmpreinte),
+    };
+  }
+
+  MembreLocal copyWith({
+    String? id,
+    String? nom,
+    String? role,
+    String? prefixeRecu,
+    bool? actif,
+    Value<String?> pinEmpreinte = const Value.absent(),
+  }) => MembreLocal(
+    id: id ?? this.id,
+    nom: nom ?? this.nom,
+    role: role ?? this.role,
+    prefixeRecu: prefixeRecu ?? this.prefixeRecu,
+    actif: actif ?? this.actif,
+    pinEmpreinte: pinEmpreinte.present ? pinEmpreinte.value : this.pinEmpreinte,
+  );
+  MembreLocal copyWithCompanion(MembresCompanion data) {
+    return MembreLocal(
+      id: data.id.present ? data.id.value : this.id,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      role: data.role.present ? data.role.value : this.role,
+      prefixeRecu: data.prefixeRecu.present
+          ? data.prefixeRecu.value
+          : this.prefixeRecu,
+      actif: data.actif.present ? data.actif.value : this.actif,
+      pinEmpreinte: data.pinEmpreinte.present
+          ? data.pinEmpreinte.value
+          : this.pinEmpreinte,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MembreLocal(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('role: $role, ')
+          ..write('prefixeRecu: $prefixeRecu, ')
+          ..write('actif: $actif, ')
+          ..write('pinEmpreinte: $pinEmpreinte')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, nom, role, prefixeRecu, actif, pinEmpreinte);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MembreLocal &&
+          other.id == this.id &&
+          other.nom == this.nom &&
+          other.role == this.role &&
+          other.prefixeRecu == this.prefixeRecu &&
+          other.actif == this.actif &&
+          other.pinEmpreinte == this.pinEmpreinte);
+}
+
+class MembresCompanion extends UpdateCompanion<MembreLocal> {
+  final Value<String> id;
+  final Value<String> nom;
+  final Value<String> role;
+  final Value<String> prefixeRecu;
+  final Value<bool> actif;
+  final Value<String?> pinEmpreinte;
+  final Value<int> rowid;
+  const MembresCompanion({
+    this.id = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.role = const Value.absent(),
+    this.prefixeRecu = const Value.absent(),
+    this.actif = const Value.absent(),
+    this.pinEmpreinte = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MembresCompanion.insert({
+    required String id,
+    required String nom,
+    required String role,
+    required String prefixeRecu,
+    this.actif = const Value.absent(),
+    this.pinEmpreinte = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       nom = Value(nom),
+       role = Value(role),
+       prefixeRecu = Value(prefixeRecu);
+  static Insertable<MembreLocal> custom({
+    Expression<String>? id,
+    Expression<String>? nom,
+    Expression<String>? role,
+    Expression<String>? prefixeRecu,
+    Expression<bool>? actif,
+    Expression<String>? pinEmpreinte,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nom != null) 'nom': nom,
+      if (role != null) 'role': role,
+      if (prefixeRecu != null) 'prefixe_recu': prefixeRecu,
+      if (actif != null) 'actif': actif,
+      if (pinEmpreinte != null) 'pin_empreinte': pinEmpreinte,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MembresCompanion copyWith({
+    Value<String>? id,
+    Value<String>? nom,
+    Value<String>? role,
+    Value<String>? prefixeRecu,
+    Value<bool>? actif,
+    Value<String?>? pinEmpreinte,
+    Value<int>? rowid,
+  }) {
+    return MembresCompanion(
+      id: id ?? this.id,
+      nom: nom ?? this.nom,
+      role: role ?? this.role,
+      prefixeRecu: prefixeRecu ?? this.prefixeRecu,
+      actif: actif ?? this.actif,
+      pinEmpreinte: pinEmpreinte ?? this.pinEmpreinte,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (prefixeRecu.present) {
+      map['prefixe_recu'] = Variable<String>(prefixeRecu.value);
+    }
+    if (actif.present) {
+      map['actif'] = Variable<bool>(actif.value);
+    }
+    if (pinEmpreinte.present) {
+      map['pin_empreinte'] = Variable<String>(pinEmpreinte.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MembresCompanion(')
+          ..write('id: $id, ')
+          ..write('nom: $nom, ')
+          ..write('role: $role, ')
+          ..write('prefixeRecu: $prefixeRecu, ')
+          ..write('actif: $actif, ')
+          ..write('pinEmpreinte: $pinEmpreinte, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $OperationsTable extends Operations
     with TableInfo<$OperationsTable, Operation> {
   @override
@@ -2143,6 +3338,9 @@ abstract class _$BaseLocale extends GeneratedDatabase {
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $UnitesTable unites = $UnitesTable(this);
   late final $ProduitsTable produits = $ProduitsTable(this);
+  late final $ClientsTable clients = $ClientsTable(this);
+  late final $FournisseursTable fournisseurs = $FournisseursTable(this);
+  late final $MembresTable membres = $MembresTable(this);
   late final $OperationsTable operations = $OperationsTable(this);
   late final $MetaTable meta = $MetaTable(this);
   @override
@@ -2153,6 +3351,9 @@ abstract class _$BaseLocale extends GeneratedDatabase {
     categories,
     unites,
     produits,
+    clients,
+    fournisseurs,
+    membres,
     operations,
     meta,
   ];
@@ -2868,6 +4069,666 @@ typedef $$ProduitsTableProcessedTableManager =
       Produit,
       PrefetchHooks Function()
     >;
+typedef $$ClientsTableCreateCompanionBuilder = ClientsCompanion Function({
+  required String id,
+  required String nom,
+  Value<String> telephone,
+  Value<int?> plafondCredit,
+  Value<int> solde,
+  Value<bool> archive,
+  Value<int> rowid,
+});
+typedef $$ClientsTableUpdateCompanionBuilder = ClientsCompanion Function({
+  Value<String> id,
+  Value<String> nom,
+  Value<String> telephone,
+  Value<int?> plafondCredit,
+  Value<int> solde,
+  Value<bool> archive,
+  Value<int> rowid,
+});
+
+class $$ClientsTableFilterComposer
+    extends Composer<_$BaseLocale, $ClientsTable> {
+  $$ClientsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get telephone => $composableBuilder(
+    column: $table.telephone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plafondCredit => $composableBuilder(
+    column: $table.plafondCredit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get solde => $composableBuilder(
+    column: $table.solde,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archive => $composableBuilder(
+    column: $table.archive,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ClientsTableOrderingComposer
+    extends Composer<_$BaseLocale, $ClientsTable> {
+  $$ClientsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get telephone => $composableBuilder(
+    column: $table.telephone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plafondCredit => $composableBuilder(
+    column: $table.plafondCredit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get solde => $composableBuilder(
+    column: $table.solde,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archive => $composableBuilder(
+    column: $table.archive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ClientsTableAnnotationComposer
+    extends Composer<_$BaseLocale, $ClientsTable> {
+  $$ClientsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get telephone =>
+      $composableBuilder(column: $table.telephone, builder: (column) => column);
+
+  GeneratedColumn<int> get plafondCredit => $composableBuilder(
+    column: $table.plafondCredit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get solde =>
+      $composableBuilder(column: $table.solde, builder: (column) => column);
+
+  GeneratedColumn<bool> get archive =>
+      $composableBuilder(column: $table.archive, builder: (column) => column);
+}
+
+class $$ClientsTableTableManager
+    extends
+        RootTableManager<
+          _$BaseLocale,
+          $ClientsTable,
+          Client,
+          $$ClientsTableFilterComposer,
+          $$ClientsTableOrderingComposer,
+          $$ClientsTableAnnotationComposer,
+          $$ClientsTableCreateCompanionBuilder,
+          $$ClientsTableUpdateCompanionBuilder,
+          (Client, BaseReferences<_$BaseLocale, $ClientsTable, Client>),
+          Client,
+          PrefetchHooks Function()
+        > {
+  $$ClientsTableTableManager(_$BaseLocale db, $ClientsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ClientsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClientsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClientsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> telephone = const Value.absent(),
+                Value<int?> plafondCredit = const Value.absent(),
+                Value<int> solde = const Value.absent(),
+                Value<bool> archive = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ClientsCompanion(
+                id: id,
+                nom: nom,
+                telephone: telephone,
+                plafondCredit: plafondCredit,
+                solde: solde,
+                archive: archive,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String nom,
+                Value<String> telephone = const Value.absent(),
+                Value<int?> plafondCredit = const Value.absent(),
+                Value<int> solde = const Value.absent(),
+                Value<bool> archive = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ClientsCompanion.insert(
+                id: id,
+                nom: nom,
+                telephone: telephone,
+                plafondCredit: plafondCredit,
+                solde: solde,
+                archive: archive,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ClientsTable, Client>(table),
+                  BaseReferences<_$BaseLocale, $ClientsTable, Client>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ClientsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseLocale,
+      $ClientsTable,
+      Client,
+      $$ClientsTableFilterComposer,
+      $$ClientsTableOrderingComposer,
+      $$ClientsTableAnnotationComposer,
+      $$ClientsTableCreateCompanionBuilder,
+      $$ClientsTableUpdateCompanionBuilder,
+      (Client, BaseReferences<_$BaseLocale, $ClientsTable, Client>),
+      Client,
+      PrefetchHooks Function()
+    >;
+typedef $$FournisseursTableCreateCompanionBuilder =
+    FournisseursCompanion Function({
+      required String id,
+      required String nom,
+      Value<String> telephone,
+      Value<int?> delaiLivraisonJours,
+      Value<bool> archive,
+      Value<int> rowid,
+    });
+typedef $$FournisseursTableUpdateCompanionBuilder =
+    FournisseursCompanion Function({
+      Value<String> id,
+      Value<String> nom,
+      Value<String> telephone,
+      Value<int?> delaiLivraisonJours,
+      Value<bool> archive,
+      Value<int> rowid,
+    });
+
+class $$FournisseursTableFilterComposer
+    extends Composer<_$BaseLocale, $FournisseursTable> {
+  $$FournisseursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get telephone => $composableBuilder(
+    column: $table.telephone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get delaiLivraisonJours => $composableBuilder(
+    column: $table.delaiLivraisonJours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archive => $composableBuilder(
+    column: $table.archive,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FournisseursTableOrderingComposer
+    extends Composer<_$BaseLocale, $FournisseursTable> {
+  $$FournisseursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get telephone => $composableBuilder(
+    column: $table.telephone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get delaiLivraisonJours => $composableBuilder(
+    column: $table.delaiLivraisonJours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archive => $composableBuilder(
+    column: $table.archive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FournisseursTableAnnotationComposer
+    extends Composer<_$BaseLocale, $FournisseursTable> {
+  $$FournisseursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get telephone =>
+      $composableBuilder(column: $table.telephone, builder: (column) => column);
+
+  GeneratedColumn<int> get delaiLivraisonJours => $composableBuilder(
+    column: $table.delaiLivraisonJours,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get archive =>
+      $composableBuilder(column: $table.archive, builder: (column) => column);
+}
+
+class $$FournisseursTableTableManager
+    extends
+        RootTableManager<
+          _$BaseLocale,
+          $FournisseursTable,
+          Fournisseur,
+          $$FournisseursTableFilterComposer,
+          $$FournisseursTableOrderingComposer,
+          $$FournisseursTableAnnotationComposer,
+          $$FournisseursTableCreateCompanionBuilder,
+          $$FournisseursTableUpdateCompanionBuilder,
+          (
+            Fournisseur,
+            BaseReferences<_$BaseLocale, $FournisseursTable, Fournisseur>,
+          ),
+          Fournisseur,
+          PrefetchHooks Function()
+        > {
+  $$FournisseursTableTableManager(_$BaseLocale db, $FournisseursTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FournisseursTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FournisseursTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FournisseursTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> telephone = const Value.absent(),
+                Value<int?> delaiLivraisonJours = const Value.absent(),
+                Value<bool> archive = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FournisseursCompanion(
+                id: id,
+                nom: nom,
+                telephone: telephone,
+                delaiLivraisonJours: delaiLivraisonJours,
+                archive: archive,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String nom,
+                Value<String> telephone = const Value.absent(),
+                Value<int?> delaiLivraisonJours = const Value.absent(),
+                Value<bool> archive = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FournisseursCompanion.insert(
+                id: id,
+                nom: nom,
+                telephone: telephone,
+                delaiLivraisonJours: delaiLivraisonJours,
+                archive: archive,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FournisseursTable, Fournisseur>(table),
+                  BaseReferences<_$BaseLocale, $FournisseursTable, Fournisseur>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FournisseursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseLocale,
+      $FournisseursTable,
+      Fournisseur,
+      $$FournisseursTableFilterComposer,
+      $$FournisseursTableOrderingComposer,
+      $$FournisseursTableAnnotationComposer,
+      $$FournisseursTableCreateCompanionBuilder,
+      $$FournisseursTableUpdateCompanionBuilder,
+      (
+        Fournisseur,
+        BaseReferences<_$BaseLocale, $FournisseursTable, Fournisseur>,
+      ),
+      Fournisseur,
+      PrefetchHooks Function()
+    >;
+typedef $$MembresTableCreateCompanionBuilder = MembresCompanion Function({
+  required String id,
+  required String nom,
+  required String role,
+  required String prefixeRecu,
+  Value<bool> actif,
+  Value<String?> pinEmpreinte,
+  Value<int> rowid,
+});
+typedef $$MembresTableUpdateCompanionBuilder = MembresCompanion Function({
+  Value<String> id,
+  Value<String> nom,
+  Value<String> role,
+  Value<String> prefixeRecu,
+  Value<bool> actif,
+  Value<String?> pinEmpreinte,
+  Value<int> rowid,
+});
+
+class $$MembresTableFilterComposer
+    extends Composer<_$BaseLocale, $MembresTable> {
+  $$MembresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prefixeRecu => $composableBuilder(
+    column: $table.prefixeRecu,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get actif => $composableBuilder(
+    column: $table.actif,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinEmpreinte => $composableBuilder(
+    column: $table.pinEmpreinte,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MembresTableOrderingComposer
+    extends Composer<_$BaseLocale, $MembresTable> {
+  $$MembresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prefixeRecu => $composableBuilder(
+    column: $table.prefixeRecu,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get actif => $composableBuilder(
+    column: $table.actif,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinEmpreinte => $composableBuilder(
+    column: $table.pinEmpreinte,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MembresTableAnnotationComposer
+    extends Composer<_$BaseLocale, $MembresTable> {
+  $$MembresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get prefixeRecu => $composableBuilder(
+    column: $table.prefixeRecu,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get actif =>
+      $composableBuilder(column: $table.actif, builder: (column) => column);
+
+  GeneratedColumn<String> get pinEmpreinte => $composableBuilder(
+    column: $table.pinEmpreinte,
+    builder: (column) => column,
+  );
+}
+
+class $$MembresTableTableManager
+    extends
+        RootTableManager<
+          _$BaseLocale,
+          $MembresTable,
+          MembreLocal,
+          $$MembresTableFilterComposer,
+          $$MembresTableOrderingComposer,
+          $$MembresTableAnnotationComposer,
+          $$MembresTableCreateCompanionBuilder,
+          $$MembresTableUpdateCompanionBuilder,
+          (
+            MembreLocal,
+            BaseReferences<_$BaseLocale, $MembresTable, MembreLocal>,
+          ),
+          MembreLocal,
+          PrefetchHooks Function()
+        > {
+  $$MembresTableTableManager(_$BaseLocale db, $MembresTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MembresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MembresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MembresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> prefixeRecu = const Value.absent(),
+                Value<bool> actif = const Value.absent(),
+                Value<String?> pinEmpreinte = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MembresCompanion(
+                id: id,
+                nom: nom,
+                role: role,
+                prefixeRecu: prefixeRecu,
+                actif: actif,
+                pinEmpreinte: pinEmpreinte,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String nom,
+                required String role,
+                required String prefixeRecu,
+                Value<bool> actif = const Value.absent(),
+                Value<String?> pinEmpreinte = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MembresCompanion.insert(
+                id: id,
+                nom: nom,
+                role: role,
+                prefixeRecu: prefixeRecu,
+                actif: actif,
+                pinEmpreinte: pinEmpreinte,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MembresTable, MembreLocal>(table),
+                  BaseReferences<_$BaseLocale, $MembresTable, MembreLocal>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MembresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseLocale,
+      $MembresTable,
+      MembreLocal,
+      $$MembresTableFilterComposer,
+      $$MembresTableOrderingComposer,
+      $$MembresTableAnnotationComposer,
+      $$MembresTableCreateCompanionBuilder,
+      $$MembresTableUpdateCompanionBuilder,
+      (MembreLocal, BaseReferences<_$BaseLocale, $MembresTable, MembreLocal>),
+      MembreLocal,
+      PrefetchHooks Function()
+    >;
 typedef $$OperationsTableCreateCompanionBuilder = OperationsCompanion Function({
   Value<int> sequence,
   required String opId,
@@ -3306,6 +5167,12 @@ class $BaseLocaleManager {
       $$UnitesTableTableManager(_db, _db.unites);
   $$ProduitsTableTableManager get produits =>
       $$ProduitsTableTableManager(_db, _db.produits);
+  $$ClientsTableTableManager get clients =>
+      $$ClientsTableTableManager(_db, _db.clients);
+  $$FournisseursTableTableManager get fournisseurs =>
+      $$FournisseursTableTableManager(_db, _db.fournisseurs);
+  $$MembresTableTableManager get membres =>
+      $$MembresTableTableManager(_db, _db.membres);
   $$OperationsTableTableManager get operations =>
       $$OperationsTableTableManager(_db, _db.operations);
   $$MetaTableTableManager get meta => $$MetaTableTableManager(_db, _db.meta);

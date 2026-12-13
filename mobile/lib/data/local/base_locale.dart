@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -48,6 +50,45 @@ class Produits extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Clients à qui l'on vend à crédit (SP-33). Le solde intègre les ventes encore en attente.
+class Clients extends Table {
+  TextColumn get id => text()();
+  TextColumn get nom => text()();
+  TextColumn get telephone => text().withDefault(const Constant(''))();
+  IntColumn get plafondCredit => integer().nullable()();
+  IntColumn get solde => integer().withDefault(const Constant(0))();
+  BoolColumn get archive => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Fournisseurs extends Table {
+  TextColumn get id => text()();
+  TextColumn get nom => text()();
+  TextColumn get telephone => text().withDefault(const Constant(''))();
+  IntColumn get delaiLivraisonJours => integer().nullable()();
+  BoolColumn get archive => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Membres de la boutique. L'empreinte du PIN n'est connue que pour les gérants : elle permet
+/// d'autoriser une remise au-delà du plafond sans réseau (SP-31).
+@DataClassName('MembreLocal')
+class Membres extends Table {
+  TextColumn get id => text()();
+  TextColumn get nom => text()();
+  TextColumn get role => text()();
+  TextColumn get prefixeRecu => text()();
+  BoolColumn get actif => boolean().withDefault(const Constant(true))();
+  TextColumn get pinEmpreinte => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// File des opérations à envoyer au serveur (outbox).
 class Operations extends Table {
   IntColumn get sequence => integer().autoIncrement()();
@@ -76,12 +117,37 @@ class Meta extends Table {
   Set<Column> get primaryKey => {cle};
 }
 
-@DriftDatabase(tables: [Categories, Unites, Produits, Operations, Meta])
+@DriftDatabase(
+  tables: [
+    Categories,
+    Unites,
+    Produits,
+    Clients,
+    Fournisseurs,
+    Membres,
+    Operations,
+    Meta,
+  ],
+)
 class BaseLocale extends _$BaseLocale {
   BaseLocale([QueryExecutor? executeur]) : super(executeur ?? _ouvrir());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, de, vers) async {
+      if (de < 2) {
+        // Sprint 3 : clients, fournisseurs et membres. Le curseur repart de zéro pour les tirer.
+        await m.createTable(clients);
+        await m.createTable(fournisseurs);
+        await m.createTable(membres);
+        await (delete(meta)..where((x) => x.cle.equals('dernier_seq'))).go();
+      }
+    },
+  );
 
   static QueryExecutor _ouvrir() => driftDatabase(
     name: 'sugupredict',
@@ -106,6 +172,9 @@ class BaseLocale extends _$BaseLocale {
     await delete(produits).go();
     await delete(categories).go();
     await delete(unites).go();
+    await delete(clients).go();
+    await delete(fournisseurs).go();
+    await delete(membres).go();
     await (delete(meta)..where((m) => m.cle.isIn(['dernier_seq']))).go();
   });
 
@@ -148,6 +217,39 @@ class BaseLocale extends _$BaseLocale {
   Future<Unite?> unite(String id) =>
       (select(unites)..where((u) => u.id.equals(id))).getSingleOrNull();
 
+  // --- Clients, fournisseurs, membres -------------------------------------------------------
+
+  Stream<List<Client>> rechercherClients(String recherche) {
+    final q = recherche.trim().toLowerCase();
+    final requete = select(clients)
+      ..where((c) => c.archive.equals(false))
+      ..orderBy([(c) => OrderingTerm(expression: c.nom)])
+      ..limit(50);
+    if (q.isNotEmpty) {
+      requete.where((c) => c.nom.lower().contains(q) | c.telephone.contains(q));
+    }
+    return requete.watch();
+  }
+
+  Future<Client?> client(String id) =>
+      (select(clients)..where((c) => c.id.equals(id))).getSingleOrNull();
+
+  Stream<List<Fournisseur>> fournisseursActifs() =>
+      (select(fournisseurs)
+            ..where((f) => f.archive.equals(false))
+            ..orderBy([(f) => OrderingTerm(expression: f.nom)]))
+          .watch();
+
+  /// Gérants actifs ayant défini un PIN : ils peuvent autoriser une remise sur ce téléphone.
+  Future<List<MembreLocal>> gerantsAvecPin() =>
+      (select(membres)..where(
+            (m) =>
+                m.role.equals('gerant') &
+                m.actif.equals(true) &
+                m.pinEmpreinte.isNotNull(),
+          ))
+          .get();
+
   // --- File d'opérations --------------------------------------------------------------------
 
   Future<List<Operation>> operationsEnAttente(
@@ -161,6 +263,38 @@ class BaseLocale extends _$BaseLocale {
             ..orderBy([(o) => OrderingTerm(expression: o.sequence)])
             ..limit(limite))
           .get();
+
+  /// Ventes enregistrées sur le téléphone et pas encore acceptées par le serveur.
+  Stream<List<Operation>> ventesEnAttente() =>
+      (select(operations)
+            ..where(
+              (o) =>
+                  o.etat.equals('en_attente') &
+                  o.type.equals('vente.enregistrer'),
+            )
+            ..orderBy([
+              (o) =>
+                  OrderingTerm(expression: o.sequence, mode: OrderingMode.desc),
+            ]))
+          .watch();
+
+  /// Identifiants des ventes dont l'annulation attend l'envoi.
+  Stream<Set<String>> annulationsEnAttente() =>
+      (select(operations)..where(
+            (o) => o.etat.equals('en_attente') & o.type.equals('vente.annuler'),
+          ))
+          .watch()
+          .map(
+            (ops) => {
+              for (final o in ops)
+                (jsonDecode(o.payload) as Map<String, dynamic>)['vente_id']
+                    as String,
+            },
+          );
+
+  Future<Map<String, String>> nomsProduits() async => {
+    for (final p in await select(produits).get()) p.id: p.nom,
+  };
 
   Stream<int> nombreEnAttente() {
     final n = operations.sequence.count();

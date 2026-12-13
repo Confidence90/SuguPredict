@@ -9,21 +9,41 @@ import 'package:crypto/crypto.dart';
 abstract final class EmpreintePin {
   static const iterations = 20000;
 
-  static String calculer(String pin, {List<int>? sel}) {
+  static const _alphabet =
+      'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+  /// Format `pbkdf2_sha256$itérations$sel$empreinte` de Django (backend/boutiques/pin.py) :
+  /// le téléphone vérifie aussi les empreintes calculées par le serveur.
+  static String calculer(String pin, {String? sel}) {
+    final aleatoire = Random.secure();
     final s =
-        sel ?? List<int>.generate(16, (_) => Random.secure().nextInt(256));
-    final cle = _pbkdf2(utf8.encode(pin), s, iterations, 32);
-    return 'pbkdf2_sha256\$$iterations\$${base64Url.encode(s)}\$${base64Url.encode(cle)}';
+        sel ??
+        List.generate(
+          22,
+          (_) => _alphabet[aleatoire.nextInt(_alphabet.length)],
+        ).join();
+    final cle = _pbkdf2(utf8.encode(pin), utf8.encode(s), iterations, 32);
+    return 'pbkdf2_sha256\$$iterations\$$s\$${base64.encode(cle)}';
   }
 
   static bool verifier(String pin, String empreinte) {
     final parties = empreinte.split(r'$');
     if (parties.length != 4 || parties[0] != 'pbkdf2_sha256') return false;
     final n = int.tryParse(parties[1]);
-    if (n == null) return false;
-    final sel = base64Url.decode(parties[2]);
-    final attendu = base64Url.decode(parties[3]);
-    final obtenu = _pbkdf2(utf8.encode(pin), sel, n, attendu.length);
+    if (n == null || n < 1) return false;
+    final List<int> attendu;
+    try {
+      attendu = base64.decode(parties[3]);
+    } on FormatException {
+      return false;
+    }
+    if (attendu.isEmpty) return false;
+    final obtenu = _pbkdf2(
+      utf8.encode(pin),
+      utf8.encode(parties[2]),
+      n,
+      attendu.length,
+    );
     var difference = 0;
     for (var i = 0; i < attendu.length; i++) {
       difference |= attendu[i] ^ obtenu[i];

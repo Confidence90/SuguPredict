@@ -12,6 +12,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sugupredict/core/erreurs.dart';
+import 'package:sugupredict/data/operations/service_operations.dart';
 import 'package:sugupredict/data/remote/api_sugupredict.dart';
 import 'package:sugupredict/data/remote/client_api.dart';
 import 'package:sugupredict/data/session/stockage_session.dart';
@@ -171,6 +172,73 @@ void main() {
       await synchro.tirer();
       expect((await base.produit(produitId))!.stock, 8000);
       expect((await api.moi()).dernierNumeroRecu, 'C1-000001');
+
+      // Sprint 3 — client créé hors ligne, vente à crédit avec remise autorisée par le gérant.
+      final operations = ServiceOperations(base);
+      final client = await operations.creerClient(
+        profilCaissier.membre!,
+        nom: 'Moussa contrat',
+        plafondCredit: 500,
+      );
+      final credit = await ServiceVente(base, synchro).encaisser(
+        membre: profilCaissier.membre!,
+        panier: Panier([
+          LignePanier(
+            produitId: produitId,
+            nom: 'Café Touba',
+            prixUnitaire: 600,
+            quantite: 2000,
+            decimale: false,
+          ),
+        ]),
+        mode: ModeReglement.especes,
+        remise: 200,
+        remiseAutoriseePar: profil.membre!.id,
+        client: client,
+        montantCredit: 1000,
+      );
+      expect(credit.etat, EtatEnvoi.appliquee, reason: credit.motif);
+      await synchro.tirer();
+      expect((await base.client(client.id))!.solde, 1000);
+      expect((await base.produit(produitId))!.stock, 6000);
+
+      // Le gérant voit les deux ventes, annule celle à crédit et reçoit 5 cafés.
+      stockage.jetons = jetonsGerant;
+      final ventesJour = await api.ventes();
+      expect(
+        ventesJour.map((v) => v.numero),
+        containsAll(['C1-000001', 'C1-000002']),
+      );
+      final baseGerant = baseMemoire();
+      addTearDown(baseGerant.close);
+      final synchroGerant = ServiceSynchro(baseGerant, api);
+      final opsGerant = ServiceOperations(baseGerant);
+      await opsGerant.annulerVente(
+        profil.membre!,
+        venteId: credit.venteId,
+        motif: 'Test de contrat',
+      );
+      await opsGerant.enregistrerReception(
+        profil.membre!,
+        lignes: [
+          LigneSaisieReception(
+            produitId: produitId,
+            quantite: 5000,
+            prixAchatUnitaire: 600,
+          ),
+        ],
+      );
+      final bilan = await synchroGerant.synchroniser(profil);
+      expect(bilan.rejetees, 0);
+      final annulee = (await api.ventes()).firstWhere(
+        (v) => v.id == credit.venteId,
+      );
+      expect(annulee.annulee, isTrue);
+
+      stockage.jetons = jetonsCaissier;
+      await synchro.tirer();
+      expect((await base.client(client.id))!.solde, 0);
+      expect((await base.produit(produitId))!.stock, 6000 + 2000 + 5000);
 
       // SP-15 : le gérant désactive le caissier.
       stockage.jetons = jetonsGerant;

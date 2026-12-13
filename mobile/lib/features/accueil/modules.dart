@@ -35,6 +35,13 @@ const modules = <Module>[
     route: Routes.caisse,
   ),
   Module(
+    cle: 'ventes',
+    titre: 'Ventes du jour',
+    icone: Icons.receipt,
+    permission: Droit.ventesEnregistrer,
+    route: Routes.ventes,
+  ),
+  Module(
     cle: 'catalogue',
     titre: 'Catalogue',
     icone: Icons.inventory_2,
@@ -46,7 +53,7 @@ const modules = <Module>[
     titre: 'Réception',
     icone: Icons.local_shipping,
     permission: Droit.receptionsEnregistrer,
-    sprint: 3,
+    route: Routes.reception,
   ),
   Module(
     cle: 'stock',

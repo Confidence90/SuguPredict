@@ -50,8 +50,12 @@ L'**admin plateforme** n'appartient à aucune boutique : il agit depuis la conso
 
 - Le PIN sert à **changer rapidement d'utilisateur** sur un téléphone partagé et à autoriser une remise
   exceptionnelle ; il ne remplace pas le mot de passe à la première connexion.
-- Il est haché (Argon2) côté serveur et synchronisé haché sur les appareils de la boutique, pour fonctionner
-  hors ligne.
+- Il est haché côté serveur en PBKDF2-SHA256 (20 000 itérations, format Django), et non en Argon2 comme
+  prévu au départ : c'est le seul format que le téléphone sait aussi vérifier, sans bibliothèque native.
+- Seule l'empreinte du PIN des **gérants actifs** descend sur les appareils (pull, entité `membre`), pour
+  autoriser une remise hors plafond sans réseau. Un PIN de 4 chiffres reste devinable par force brute à
+  partir de l'empreinte : c'est une barrière au comptoir, pas un secret fort. Chaque remise hors plafond
+  est notée au journal d'audit avec le gérant qui l'a autorisée (`vente.remise_hors_plafond`).
 - 5 essais ratés bloquent le PIN sur l'appareil ; le gérant le débloque.
 - Verrouillage automatique de la caisse après une inactivité réglable (défaut : 5 minutes).
 

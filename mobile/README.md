@@ -46,7 +46,7 @@ lib/
 ├── domain/     Modèles, état de session, codes de permission
 ├── state/      Providers Riverpod, gestion de la session
 └── features/   Écrans : démarrage, connexion, inscription, boutique, accueil, employés,
-                catalogue, caisse, code PIN
+                catalogue, caisse, reçu, ventes, réception, code PIN
 ```
 
 ## Livré au sprint 1
@@ -79,5 +79,25 @@ dans la file d'opérations, le stock local baisse et le compteur des reçus avan
 envoyée tout de suite à `/sync/push`. Sans réseau, elle reste dans la file et repart à la
 synchronisation suivante, sans doublon possible (identifiant d'opération unique).
 
-Reste pour le sprint 3 : réessais automatiques avec délai croissant, envoi en arrière-plan,
-modification du catalogue hors ligne, reçu partageable, vente à crédit et remise.
+## Livré au sprint 3
+
+| Écran ou service | Stories |
+| --- | --- |
+| Remise à l'encaissement ; au-delà du plafond de la boutique, le gérant tape son PIN sur le téléphone du caissier (vérifié sans réseau) | SP-31 |
+| Vente à crédit : choix ou création du client, acompte, alerte si le plafond de crédit est dépassé | SP-33 |
+| Reçu partageable en texte (SMS, WhatsApp) ou en PDF format ticket, depuis la confirmation et l'historique | SP-34 |
+| Ventes du jour : ventes du téléphone en attente puis ventes du serveur ; détail ; annulation par le gérant avec motif | SP-35 |
+| Réception de marchandises : fournisseur (création sur place), produits, quantités, prix d'achat | SP-40, SP-46 |
+| Synchronisation automatique : après chaque opération, au retour dans l'application, toutes les 10 min ; réessais à 5 s, 30 s, 2 min puis 10 min ; heure de la dernière synchronisation conservée | SP-61, SP-62 |
+
+Toutes les opérations (client, fournisseur, réception, annulation) suivent la même règle que la
+vente : écrites d'abord sur le téléphone, puis envoyées. Au pull, le stock et la dette des clients
+reçus du serveur sont corrigés des opérations encore en attente, pour que l'affichage reste juste.
+
+Limites connues :
+
+- une annulation en attente n'est pas encore reflétée dans le stock local : il est corrigé au
+  pull suivant l'envoi ;
+- la modification du catalogue hors ligne reste réservée au mode connecté ;
+- l'envoi en arrière-plan quand l'application est fermée (WorkManager) n'est pas fait : la file
+  repart à la réouverture.

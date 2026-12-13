@@ -52,3 +52,15 @@ enum ModeReglement {
   /// Libellé affiché : « déclaré », car l'application ne vérifie aucun paiement (SP-32).
   final String libelle;
 }
+
+/// Remise maximale qu'un caissier accorde seul : `plafondPct` % du total (SP-31).
+int plafondRemise(int totalBrut, int plafondPct) =>
+    totalBrut * plafondPct ~/ 100;
+
+/// Dette du client après la vente, et si elle dépasse son plafond (SP-33). Le dépassement est
+/// signalé mais n'empêche pas la vente : le serveur le note au journal d'audit.
+bool depassePlafondCredit({
+  required int solde,
+  required int credit,
+  required int? plafond,
+}) => plafond != null && credit > 0 && solde + credit > plafond;
