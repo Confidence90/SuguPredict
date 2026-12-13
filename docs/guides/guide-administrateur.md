@@ -71,11 +71,9 @@ ventes, refus) : aucun contenu de vente, prix ou nom de client n'est compté.
 
 ## 6. Support WhatsApp
 
-Le bouton d'aide de l'application ouvre WhatsApp vers le numéro défini à la construction de l'APK :
-
-```bash
-flutter build apk --release --dart-define=SUPPORT_WHATSAPP=223XXXXXXXX
-```
+Le bouton d'aide de l'application ouvre WhatsApp vers le support SuguPredict,
+**+223 90 11 70 51**. Pour un autre numéro, construire l'APK avec
+`--dart-define=SUPPORT_WHATSAPP=223XXXXXXXX`.
 
 Le message contient l'identifiant de la boutique : cherchez-le dans la console (fiche boutique) pour
 voir son statut et sa dernière synchronisation.

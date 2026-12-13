@@ -98,7 +98,13 @@ Types d'opération acceptés par `/sync/push` à la fin du sprint 4 :
 | `remboursement.enregistrer` | `remboursement_id`, `client_id`, `montant`, `mode` ; un solde négatif est accepté et signalé (`client.solde_negatif`) | `remboursements.enregistrer` |
 | `depense.enregistrer` | `id`, `categorie`, `montant`, `date`, `note`, `archive` ; modification partielle permise, tracée avant / après | `depenses.enregistrer` |
 | `fournisseur.enregistrer` | `id`, `nom`, `telephone?`, `delai_livraison_jours?`, `archive?`, `version_base?` | `fournisseurs.gerer` |
-| `caisse.cloturer` | `jour`, `montant_compte`, `note?` ; le solde théorique est calculé par le serveur à la réception | `caisse.cloturer` |
+| `produit.enregistrer` | `id`, champs de `/produits` (création : `nom`, `unite`, `prix_vente`, `stock_initial?` ; modification : champs changés seulement), `version_base?` ; un prix changé demande `prix.modifier` et va au journal | `catalogue.modifier` |
+| `categorie.enregistrer` · `unite.enregistrer` | champs de `/categories` · `/unites` avec `id` | `catalogue.modifier` |
+| `caisse.cloturer` | `jour`, `montant_compte`, `note?` ; le solde théorique est calculé par le serveur à la réception | `produit.enregistrer` | `id`, champs de `/produits` (création : `nom`, `unite`, `prix_vente`, `stock_initial?` ; modification : champs changés seulement), `version_base?` ; un prix changé demande `prix.modifier` et va au journal | `catalogue.modifier` |
+| `categorie.enregistrer` · `unite.enregistrer` | champs de `/categories` · `/unites` avec `id` | `catalogue.modifier` |
+| `caisse.cloturer` |
+
+Les clés de payload commençant par `_` sont réservées au téléphone et ne sont jamais envoyées.
 
 Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `client`, `produit`, `stock`.
 

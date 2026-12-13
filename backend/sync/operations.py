@@ -1,5 +1,7 @@
 """Opérations acceptées par /sync/push : type → fonction(membre, payload, contexte) → résultat."""
 
+from catalogue.serializers import CategorieSerializer, UniteSerializer
+from catalogue.services import enregistrer_produit
 from finance.caisse import cloturer_caisse
 from finance.services import enregistrer_depense, enregistrer_remboursement
 from stock.ajustements import ajuster_stock, compter_inventaire, valider_inventaire
@@ -62,6 +64,11 @@ def _caisse_cloturer(membre, payload, *, occurred_at, appareil_id):
     return {"jour": c.jour.isoformat(), "ecart": c.ecart, "version": c.version}
 
 
+def _produit_enregistrer(membre, payload, *, occurred_at, appareil_id):
+    produit = enregistrer_produit(membre, payload, occurred_at=occurred_at, appareil_id=appareil_id)
+    return {"id": str(produit.pk), "version": produit.version}
+
+
 def _referentiel(classe, entite, droit):
     def traiter(membre, payload, *, occurred_at, appareil_id):
         objet = enregistrer_referentiel(membre, classe, entite, droit, payload)
@@ -81,6 +88,9 @@ OPERATIONS = {
     "remboursement.enregistrer": _remboursement_enregistrer,
     "depense.enregistrer": _depense_enregistrer,
     "caisse.cloturer": _caisse_cloturer,
+    "produit.enregistrer": _produit_enregistrer,
+    "categorie.enregistrer": _referentiel(CategorieSerializer, "categorie", "catalogue.modifier"),
+    "unite.enregistrer": _referentiel(UniteSerializer, "unite", "catalogue.modifier"),
     "fournisseur.enregistrer": _referentiel(
         FournisseurSerializer, "fournisseur", "fournisseurs.gerer"
     ),

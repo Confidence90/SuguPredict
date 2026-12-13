@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
-import '../../core/erreurs.dart';
+import '../../data/operations/service_operations.dart';
+import '../../domain/etat_session.dart';
+import '../../domain/modeles.dart';
 import '../../core/widgets.dart';
 import '../../state/catalogue.dart';
 import '../../state/donnees.dart';
-import '../../state/fournisseurs.dart';
+import '../../state/session.dart';
 import 'dialogues.dart';
 
 /// M17 — Catégories et unités du catalogue (SP-20). Les unités courantes existent déjà ;
@@ -14,15 +15,18 @@ import 'dialogues.dart';
 class EcranReferentiels extends ConsumerWidget {
   const EcranReferentiels({super.key});
 
+  /// Marche hors ligne : la catégorie ou l'unité part avec la file d'opérations.
   Future<void> _executer(
     BuildContext context,
     WidgetRef ref,
-    Future<void> Function() action,
+    Future<void> Function(ServiceOperations ops, Membre membre) action,
   ) async {
+    final session = ref.read(sessionProvider);
+    if (session is! MembreConnecte) return;
     try {
-      await action();
-      await ref.read(serviceSynchroProvider).tirer();
-    } on ErreurApi catch (e) {
+      await action(ref.read(serviceOperationsProvider), session.membre);
+      ref.read(synchroProvider.notifier).apresOperation();
+    } catch (e) {
       if (context.mounted) afficherErreur(context, e);
     }
   }
@@ -37,9 +41,7 @@ class EcranReferentiels extends ConsumerWidget {
     await _executer(
       context,
       ref,
-      () => ref
-          .read(apiProvider)
-          .creerCategorie(id: const Uuid().v4(), nom: nom.trim()),
+      (ops, membre) => ops.creerCategorie(membre, nom: nom),
     );
   }
 
@@ -61,14 +63,12 @@ class EcranReferentiels extends ConsumerWidget {
     await _executer(
       context,
       ref,
-      () => ref
-          .read(apiProvider)
-          .creerUnite(
-            id: const Uuid().v4(),
-            code: codeUnite(libelle),
-            libelle: libelle.trim(),
-            decimale: decimale,
-          ),
+      (ops, membre) => ops.creerUnite(
+        membre,
+        code: codeUnite(libelle),
+        libelle: libelle,
+        decimale: decimale,
+      ),
     );
   }
 

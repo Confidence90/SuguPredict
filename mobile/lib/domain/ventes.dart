@@ -24,6 +24,7 @@ class VenteHistorique {
     this.statut = 'validee',
     this.caissier,
     this.clientNom,
+    this.clientId,
     this.motifAnnulation,
     this.enAttente = false,
   });
@@ -38,6 +39,7 @@ class VenteHistorique {
       lignes: [
         for (final l in (json['lignes'] as List).cast<Map<String, dynamic>>())
           LigneRecu(
+            produitId: l['produit'] as String?,
             libelle: l['libelle'] as String,
             quantite: lireQuantite('${l['quantite']}') ?? 0,
             prixUnitaire: l['prix_unitaire'] as int,
@@ -53,6 +55,7 @@ class VenteHistorique {
       statut: json['statut'] as String,
       caissier: json['caissier'] as String?,
       clientNom: json['client_nom'] as String?,
+      clientId: json['client'] as String?,
       motifAnnulation: (json['motif_annulation'] as String?)?.ifNotEmpty,
     );
   }
@@ -70,6 +73,7 @@ class VenteHistorique {
           final q = lireQuantite(l['quantite'] as String) ?? 0;
           final prix = l['prix_unitaire'] as int;
           return LigneRecu(
+            produitId: l['produit_id'] as String,
             libelle: nomsProduits[l['produit_id']] ?? 'Produit',
             quantite: q,
             prixUnitaire: prix,
@@ -91,6 +95,7 @@ class VenteHistorique {
       montantCredit: (p['montant_credit'] as int?) ?? 0,
       modes: [for (final r in reglements) _libelleMode(r['mode'] as String)],
       paye: reglements.fold(0, (s, r) => s + (r['montant'] as int)),
+      clientId: p['client_id'] as String?,
       enAttente: true,
     );
   }
@@ -110,6 +115,7 @@ class VenteHistorique {
   final String statut;
   final String? caissier;
   final String? clientNom;
+  final String? clientId;
   final String? motifAnnulation;
   final bool enAttente;
 

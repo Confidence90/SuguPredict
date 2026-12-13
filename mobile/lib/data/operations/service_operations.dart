@@ -85,6 +85,138 @@ class ServiceOperations {
     return client;
   }
 
+  /// SP-20 — Nouvelle catégorie, utilisable tout de suite, même hors ligne.
+  Future<String> creerCategorie(Membre membre, {required String nom}) async {
+    final id = _uuid.v4();
+    await _enregistrer(
+      membre,
+      'categorie.enregistrer',
+      {'id': id, 'nom': nom.trim()},
+      () => base
+          .into(base.categories)
+          .insert(CategoriesCompanion.insert(id: id, nom: nom.trim())),
+    );
+    return id;
+  }
+
+  /// SP-20 — Nouvelle unité (ex. « botte »), utilisable tout de suite, même hors ligne.
+  Future<String> creerUnite(
+    Membre membre, {
+    required String code,
+    required String libelle,
+    required bool decimale,
+  }) async {
+    final id = _uuid.v4();
+    await _enregistrer(
+      membre,
+      'unite.enregistrer',
+      {'id': id, 'code': code, 'libelle': libelle.trim(), 'decimale': decimale},
+      () => base
+          .into(base.unites)
+          .insert(
+            UnitesCompanion.insert(
+              id: id,
+              code: code,
+              libelle: libelle.trim(),
+              decimale: Value(decimale),
+            ),
+          ),
+    );
+    return id;
+  }
+
+  /// SP-21, SP-22 — Création ou modification d'un produit, même hors ligne. Le téléphone
+  /// l'applique tout de suite ; le serveur garde la dernière modification reçue et note un
+  /// conflit si `version_base` est dépassée. L'état d'avant est gardé (clé `_local`) pour
+  /// être rétabli si le serveur refuse l'opération.
+  Future<void> enregistrerProduit(
+    Membre membre, {
+    required String id,
+    String? nom,
+    String? categorieId,
+    bool changerCategorie = false,
+    String? uniteId,
+    int? prixVente,
+    int? prixAchatMoyen,
+    int? seuilMinimum,
+    String? codeBarres,
+    int? stockInitial,
+    bool? archive,
+  }) async {
+    final avant = await base.produit(id);
+    final nouveau = avant == null;
+    if (nouveau && (nom == null || uniteId == null || prixVente == null)) {
+      throw ArgumentError('Nom, unité et prix obligatoires');
+    }
+    final payload = <String, dynamic>{
+      'id': id,
+      'nom': ?nom?.trim(),
+      if (changerCategorie || nouveau) 'categorie': categorieId,
+      'unite': ?uniteId,
+      'prix_vente': ?prixVente,
+      'prix_achat_moyen': ?prixAchatMoyen,
+      if (seuilMinimum != null) 'seuil_minimum': quantiteApi(seuilMinimum),
+      'code_barres': ?codeBarres?.trim(),
+      if (nouveau && stockInitial != null && stockInitial > 0)
+        'stock_initial': quantiteApi(stockInitial),
+      'archive': ?archive,
+      '_local': avant == null
+          ? {'nouveau': true}
+          : {'avant': _instantane(avant)},
+    };
+    await _enregistrer(membre, 'produit.enregistrer', payload, () async {
+      if (nouveau) {
+        await base
+            .into(base.produits)
+            .insert(
+              ProduitsCompanion.insert(
+                id: id,
+                nom: nom!.trim(),
+                nomRecherche: normaliserRecherche(nom),
+                categorieId: Value(categorieId),
+                uniteId: uniteId!,
+                codeBarres: Value(codeBarres?.trim() ?? ''),
+                prixVente: prixVente!,
+                prixAchatMoyen: Value(prixAchatMoyen ?? 0),
+                seuilMinimum: Value(seuilMinimum ?? 0),
+                stock: Value(stockInitial ?? 0),
+              ),
+            );
+        return;
+      }
+      await (base.update(base.produits)..where((p) => p.id.equals(id))).write(
+        ProduitsCompanion(
+          nom: nom == null ? const Value.absent() : Value(nom.trim()),
+          nomRecherche: nom == null
+              ? const Value.absent()
+              : Value(normaliserRecherche(nom)),
+          categorieId: changerCategorie
+              ? Value(categorieId)
+              : const Value.absent(),
+          uniteId: Value.absentIfNull(uniteId),
+          prixVente: Value.absentIfNull(prixVente),
+          prixAchatMoyen: Value.absentIfNull(prixAchatMoyen),
+          seuilMinimum: Value.absentIfNull(seuilMinimum),
+          codeBarres: codeBarres == null
+              ? const Value.absent()
+              : Value(codeBarres.trim()),
+          archive: Value.absentIfNull(archive),
+        ),
+      );
+    });
+  }
+
+  Map<String, dynamic> _instantane(Produit p) => {
+    'nom': p.nom,
+    'categorie_id': p.categorieId,
+    'unite_id': p.uniteId,
+    'prix_vente': p.prixVente,
+    'prix_achat_moyen': p.prixAchatMoyen,
+    'seuil_minimum': p.seuilMinimum,
+    'code_barres': p.codeBarres,
+    'archive': p.archive,
+  };
+
   /// SP-46 — Nouveau fournisseur.
   Future<Fournisseur> creerFournisseur(
     Membre membre, {
@@ -147,18 +279,57 @@ class ServiceOperations {
     );
   }
 
-  /// SP-35 — Annulation par le gérant. Le stock et la dette sont rétablis par le serveur et
-  /// reviennent au pull.
+  /// SP-35 — Annulation par le gérant. Le stock et la dette du client sont rétablis tout de
+  /// suite sur le téléphone ; le serveur fait de même à la réception. L'effet local est gardé
+  /// dans l'opération (clé `_local`, jamais envoyée) pour rester juste jusqu'au pull.
   Future<String> annulerVente(
     Membre membre, {
     required String venteId,
     required String motif,
+    List<({String produitId, int quantite})> lignes = const [],
+    String? clientId,
+    int montantCredit = 0,
   }) {
     if (motif.trim().length < 3) throw ArgumentError('Motif obligatoire');
-    return _enregistrer(membre, 'vente.annuler', {
-      'vente_id': venteId,
-      'motif': motif.trim(),
-    }, () async {});
+    final credit = clientId == null ? 0 : montantCredit;
+    return _enregistrer(
+      membre,
+      'vente.annuler',
+      {
+        'vente_id': venteId,
+        'motif': motif.trim(),
+        '_local': {
+          'lignes': [
+            for (final l in lignes)
+              {'produit_id': l.produitId, 'quantite': quantiteApi(l.quantite)},
+          ],
+          'client_id': ?clientId,
+          'montant_credit': credit,
+        },
+      },
+      () async {
+        for (final l in lignes) {
+          await base.customUpdate(
+            'UPDATE produits SET stock = stock + ? WHERE id = ?',
+            variables: [
+              Variable.withInt(l.quantite),
+              Variable.withString(l.produitId),
+            ],
+            updates: {base.produits},
+          );
+        }
+        if (clientId != null && credit > 0) {
+          await base.customUpdate(
+            'UPDATE clients SET solde = solde - ? WHERE id = ?',
+            variables: [
+              Variable.withInt(credit),
+              Variable.withString(clientId),
+            ],
+            updates: {base.clients},
+          );
+        }
+      },
+    );
   }
 
   /// SP-41 — Ajustement : quantité signée (négative pour une perte), motif obligatoire.

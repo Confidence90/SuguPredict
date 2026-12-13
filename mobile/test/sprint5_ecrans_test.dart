@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sugupredict/app/app.dart';
+import 'package:sugupredict/core/config.dart';
 import 'package:sugupredict/core/erreurs.dart';
 import 'package:sugupredict/core/formats.dart';
 import 'package:sugupredict/data/local/base_locale.dart';
@@ -252,11 +253,31 @@ void main() {
     expect(ouverts.single.queryParameters['text'], contains('b1'));
   });
 
-  testWidgets('aide sans numéro configuré : bouton désactivé, explication', (
+  testWidgets('aide : le support SuguPredict est configuré par défaut', (
+    tester,
+  ) async {
+    expect(supportWhatsapp, '22390117051');
+    await lancer(tester, Role.magasinier);
+    await toucher(tester, 'module-aide');
+    expect(find.byKey(const ValueKey('support-non-configure')), findsNothing);
+    expect(find.byKey(const ValueKey('contacter-support')), findsOneWidget);
+  });
+
+  testWidgets('aide sans numéro : bouton désactivé, explication', (
     tester,
   ) async {
     await lancer(tester, Role.magasinier);
-    await toucher(tester, 'module-aide');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiProvider.overrideWithValue(api),
+          stockageSessionProvider.overrideWithValue(stockage),
+          baseLocaleProvider.overrideWithValue(base),
+        ],
+        child: const MaterialApp(home: EcranAide(numeroSupport: '')),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('support-non-configure')), findsOneWidget);
   });
 }

@@ -5,18 +5,14 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from rest_framework import mixins, viewsets
 
 from audit.services import journaliser
-from boutiques.permissions import APermission, role_autorise
-from commun.erreurs import ErreurMetier
+from boutiques.permissions import APermission
 from commun.vues import VueBoutiqueMixin
-from stock.models import MouvementStock
-from stock.services import ajouter_mouvement, initialiser_stock
 from sync.models import noter_changement
 
 from .models import Categorie, Produit, Unite
 from .serializers import CategorieSerializer, ProduitSerializer, UniteSerializer
+from .services import sauver_produit
 from .texte import normaliser_recherche
-
-CHAMPS_PRIX = ("prix_vente", "prix_achat_moyen")
 
 
 class VueReferentiel(
@@ -126,47 +122,8 @@ class ProduitViewSet(VueReferentiel):
             qs = qs.filter(Q(stock__quantite__lte=F("seuil_minimum")) | Q(stock__isnull=True))
         return qs
 
-    @transaction.atomic
     def perform_create(self, serializer):
-        stock_initial = serializer.validated_data.pop("stock_initial", None)
-        serializer.validated_data.pop("version_base", None)
-        super().perform_create(serializer)
-        produit = serializer.instance
-        membre = self.request.user.membre
-        if stock_initial:
-            ajouter_mouvement(
-                produit, MouvementStock.Type.STOCK_INITIAL, stock_initial, membre=membre
-            )
-        else:
-            initialiser_stock(produit)
+        sauver_produit(self.request.user.membre, serializer)
 
-    @transaction.atomic
     def perform_update(self, serializer):
-        membre = self.request.user.membre
-        produit = Produit.objects.select_for_update().get(pk=serializer.instance.pk)
-        serializer.instance = produit
-        d = serializer.validated_data
-        version_base = d.pop("version_base", None)
-
-        prix_avant = {c: getattr(produit, c) for c in CHAMPS_PRIX}
-        prix_apres = {c: d.get(c, prix_avant[c]) for c in CHAMPS_PRIX}
-        if prix_apres != prix_avant and not role_autorise(membre.role, "prix.modifier"):
-            raise ErreurMetier(
-                "Votre rôle ne permet pas de changer un prix.", "permission_refusee", 403
-            )
-
-        if version_base is not None and version_base != produit.version:
-            journaliser(
-                membre,
-                "sync.conflit",
-                produit,
-                avant={"version": produit.version},
-                apres={"version_base": version_base, **_serialisable(d)},
-            )
-        super().perform_update(serializer)
-        if prix_apres != prix_avant:
-            journaliser(membre, "produit.prix_modifie", produit, avant=prix_avant, apres=prix_apres)
-
-
-def _serialisable(donnees):
-    return {k: (str(v.pk) if hasattr(v, "pk") else str(v)) for k, v in donnees.items()}
+        sauver_produit(self.request.user.membre, serializer)

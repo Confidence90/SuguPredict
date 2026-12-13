@@ -4,21 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/erreurs.dart';
 import '../../core/quantites.dart';
 import '../../core/widgets.dart';
 import '../../data/local/base_locale.dart';
 import '../../domain/etat_session.dart';
+import '../../domain/modeles.dart';
 import '../../domain/permissions.dart';
 import '../../state/catalogue.dart';
 import '../../state/donnees.dart';
-import '../../state/fournisseurs.dart';
 import '../../state/session.dart';
 import 'dialogues.dart';
 
 /// M16 — Fiche produit : création en moins d'une minute (SP-21) ou modification (SP-22).
-/// Au sprint 2, l'enregistrement demande le réseau ; la file hors ligne des modifications
-/// du catalogue arrive avec la synchronisation complète (sprint 3).
+/// L'enregistrement marche hors ligne : le téléphone l'applique tout de suite et l'envoie
+/// au serveur avec la file d'opérations.
 class EcranProduit extends ConsumerStatefulWidget {
   const EcranProduit({super.key, this.produitId});
 
@@ -84,26 +83,45 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
     super.dispose();
   }
 
+  Membre? get _membre {
+    final session = ref.read(sessionProvider);
+    return session is MembreConnecte ? session.membre : null;
+  }
+
   Future<void> _enregistrer() async {
     if (!_formulaire.currentState!.validate()) return;
+    final membre = _membre;
+    if (membre == null) return;
     setState(() => _enCours = true);
-    final id = widget.produitId ?? const Uuid().v4();
-    final champs = <String, dynamic>{
-      'nom': _nom.text.trim(),
-      'categorie': _categorieId,
-      'unite': _uniteId,
-      'prix_vente': int.parse(_prixVente.text),
-      'prix_achat_moyen': int.tryParse(_prixAchat.text) ?? 0,
-      'seuil_minimum': quantiteApi(lireQuantite(_seuil.text) ?? 0),
-      'code_barres': _codeBarres.text.trim(),
-      if (_nouveau && _stockInitial.text.trim().isNotEmpty)
-        'stock_initial': quantiteApi(lireQuantite(_stockInitial.text)!),
-    };
+    final p = _produit;
+    final nom = _nom.text.trim();
+    final prixVente = int.parse(_prixVente.text);
+    final prixAchat = int.tryParse(_prixAchat.text) ?? 0;
+    final seuil = lireQuantite(_seuil.text) ?? 0;
+    final code = _codeBarres.text.trim();
     try {
       await ref
-          .read(apiProvider)
-          .enregistrerProduit(id, champs, nouveau: _nouveau);
-      await ref.read(serviceSynchroProvider).tirer();
+          .read(serviceOperationsProvider)
+          .enregistrerProduit(
+            membre,
+            id: widget.produitId ?? const Uuid().v4(),
+            // En modification, seuls les champs changés partent : un autre téléphone
+            // peut avoir modifié le reste entre-temps.
+            nom: p == null || p.nom != nom ? nom : null,
+            categorieId: _categorieId,
+            changerCategorie: p == null || p.categorieId != _categorieId,
+            uniteId: p == null || p.uniteId != _uniteId ? _uniteId : null,
+            prixVente: p == null || p.prixVente != prixVente ? prixVente : null,
+            prixAchatMoyen: p == null || p.prixAchatMoyen != prixAchat
+                ? prixAchat
+                : null,
+            seuilMinimum: p == null || p.seuilMinimum != seuil ? seuil : null,
+            codeBarres: p == null || p.codeBarres != code ? code : null,
+            stockInitial: _nouveau
+                ? lireQuantite(_stockInitial.text.trim())
+                : null,
+          );
+      ref.read(synchroProvider.notifier).apresOperation();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -111,19 +129,12 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
         ),
       );
       context.pop();
-    } on ErreurApi catch (e) {
-      if (mounted) afficherErreur(context, _messageReseau(e));
+    } catch (e) {
+      if (mounted) afficherErreur(context, e);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
   }
-
-  Object _messageReseau(ErreurApi e) => e.estReseau
-      ? ErreurApi(
-          e.code,
-          'Pas de réseau : la modification du catalogue demande une connexion.',
-        )
-      : e;
 
   Future<void> _archiver() async {
     final ok = await confirmer(
@@ -132,16 +143,17 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
       message: "Il n'apparaîtra plus à la caisse. Son historique est conservé.",
       action: 'Retirer',
     );
-    if (!ok) return;
+    final membre = _membre;
+    if (!ok || membre == null) return;
     setState(() => _enCours = true);
     try {
-      await ref.read(apiProvider).enregistrerProduit(widget.produitId!, {
-        'archive': true,
-      }, nouveau: false);
-      await ref.read(serviceSynchroProvider).tirer();
+      await ref
+          .read(serviceOperationsProvider)
+          .enregistrerProduit(membre, id: widget.produitId!, archive: true);
+      ref.read(synchroProvider.notifier).apresOperation();
       if (mounted) context.pop();
-    } on ErreurApi catch (e) {
-      if (mounted) afficherErreur(context, _messageReseau(e));
+    } catch (e) {
+      if (mounted) afficherErreur(context, e);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -153,14 +165,16 @@ class _EcranProduitState extends ConsumerState<EcranProduit> {
       titre: 'Nouvelle catégorie',
       libelle: 'Nom',
     );
-    if (nom == null || nom.trim().isEmpty) return;
+    final membre = _membre;
+    if (nom == null || nom.trim().isEmpty || membre == null) return;
     try {
-      final id = const Uuid().v4();
-      await ref.read(apiProvider).creerCategorie(id: id, nom: nom.trim());
-      await ref.read(serviceSynchroProvider).tirer();
+      final id = await ref
+          .read(serviceOperationsProvider)
+          .creerCategorie(membre, nom: nom);
+      ref.read(synchroProvider.notifier).apresOperation();
       setState(() => _categorieId = id);
-    } on ErreurApi catch (e) {
-      if (mounted) afficherErreur(context, _messageReseau(e));
+    } catch (e) {
+      if (mounted) afficherErreur(context, e);
     }
   }
 

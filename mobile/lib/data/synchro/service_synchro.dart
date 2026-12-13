@@ -95,7 +95,7 @@ class ServiceSynchro {
             'type': op.type,
             'occurred_at': op.occurredAt.toUtc().toIso8601String(),
             'membre_id': op.membreId,
-            'payload': jsonDecode(op.payload),
+            'payload': payloadServeur(op.payload),
           },
       ]);
       await base.transaction(() async {
@@ -108,6 +108,12 @@ class ServiceSynchro {
               : statut;
           if (etat == 'rejetee') {
             rejetees++;
+            // Relue dans la transaction : la tâche de fond et l'application peuvent recevoir
+            // le même refus ; l'effet ne doit être retiré qu'une fois.
+            final op = await (base.select(
+              base.operations,
+            )..where((o) => o.opId.equals(r['op_id'] as String))).getSingle();
+            if (op.etat == 'en_attente') await _annulerEffetLocal(op);
           } else {
             appliquees++;
           }
@@ -302,39 +308,75 @@ class ServiceSynchro {
     final stock = <String, int>{};
     final credit = <String, int>{};
     for (final op in ops) {
-      final payload = jsonDecode(op.payload) as Map<String, dynamic>;
-      if (op.type == 'stock.ajuster') {
-        final id = payload['produit_id'] as String;
-        stock[id] =
-            (stock[id] ?? 0) +
-            (lireQuantite(payload['quantite'] as String) ?? 0);
-        continue;
-      }
-      if (op.type == 'remboursement.enregistrer') {
-        final id = payload['client_id'] as String;
-        credit[id] = (credit[id] ?? 0) - (payload['montant'] as int);
-        continue;
-      }
-      final signe = switch (op.type) {
-        'vente.enregistrer' => -1,
-        'reception.enregistrer' => 1,
-        _ => 0,
-      };
-      if (signe == 0) continue;
-      for (final l
-          in (payload['lignes'] as List).cast<Map<String, dynamic>>()) {
-        final id = l['produit_id'] as String;
-        stock[id] =
-            (stock[id] ?? 0) +
-            signe * (lireQuantite(l['quantite'] as String) ?? 0);
-      }
-      final clientId = payload['client_id'] as String?;
-      final montant = (payload['montant_credit'] as int?) ?? 0;
-      if (clientId != null && montant > 0) {
-        credit[clientId] = (credit[clientId] ?? 0) + montant;
-      }
+      final effet = effetLocal(op.type, jsonDecode(op.payload));
+      effet.stock.forEach((k, v) => stock[k] = (stock[k] ?? 0) + v);
+      effet.credit.forEach((k, v) => credit[k] = (credit[k] ?? 0) + v);
     }
     return EnAttente(stock: stock, credit: credit);
+  }
+
+  /// Catalogue : un produit créé et refusé disparaît du téléphone ; une modification refusée
+  /// rend les valeurs d'avant ; une catégorie ou une unité refusée est retirée (archivée).
+  Future<void> _retablirCatalogue(
+    String type,
+    Map<String, dynamic> payload,
+  ) async {
+    final id = payload['id'] as String?;
+    if (id == null) return;
+    switch (type) {
+      case 'produit.enregistrer':
+        final local = payload['_local'] as Map<String, dynamic>?;
+        if (local?['nouveau'] == true) {
+          await (base.delete(
+            base.produits,
+          )..where((p) => p.id.equals(id))).go();
+          return;
+        }
+        final a = local?['avant'] as Map<String, dynamic>?;
+        if (a == null) return;
+        await (base.update(base.produits)..where((p) => p.id.equals(id))).write(
+          ProduitsCompanion(
+            nom: Value(a['nom'] as String),
+            nomRecherche: Value(normaliserRecherche(a['nom'] as String)),
+            categorieId: Value(a['categorie_id'] as String?),
+            uniteId: Value(a['unite_id'] as String),
+            prixVente: Value(a['prix_vente'] as int),
+            prixAchatMoyen: Value(a['prix_achat_moyen'] as int),
+            seuilMinimum: Value(a['seuil_minimum'] as int),
+            codeBarres: Value(a['code_barres'] as String),
+            archive: Value(a['archive'] as bool),
+          ),
+        );
+      case 'categorie.enregistrer':
+        await (base.update(base.categories)..where((c) => c.id.equals(id)))
+            .write(const CategoriesCompanion(archive: Value(true)));
+      case 'unite.enregistrer':
+        await (base.update(base.unites)..where((u) => u.id.equals(id))).write(
+          const UnitesCompanion(archive: Value(true)),
+        );
+    }
+  }
+
+  /// Une opération refusée par le serveur n'a jamais eu lieu : son effet est retiré du
+  /// téléphone (le pull ne le corrigerait pas, le serveur n'ayant rien changé).
+  Future<void> _annulerEffetLocal(Operation op) async {
+    final payload = jsonDecode(op.payload) as Map<String, dynamic>;
+    await _retablirCatalogue(op.type, payload);
+    final effet = effetLocal(op.type, payload);
+    for (final MapEntry(:key, :value) in effet.stock.entries) {
+      await base.customUpdate(
+        'UPDATE produits SET stock = stock - ? WHERE id = ?',
+        variables: [Variable.withInt(value), Variable.withString(key)],
+        updates: {base.produits},
+      );
+    }
+    for (final MapEntry(:key, :value) in effet.credit.entries) {
+      await base.customUpdate(
+        'UPDATE clients SET solde = solde - ? WHERE id = ?',
+        variables: [Variable.withInt(value), Variable.withString(key)],
+        updates: {base.clients},
+      );
+    }
   }
 
   /// Synchronisation complète : appareil, envoi, réception.
@@ -350,6 +392,66 @@ class ServiceSynchro {
     );
     return bilan;
   }
+}
+
+/// Effet d'une opération sur le stock (millièmes, par produit) et la dette (FCFA, par client),
+/// tel que le téléphone l'a appliqué au moment de la saisie.
+EnAttente effetLocal(String type, Map<String, dynamic> payload) {
+  final stock = <String, int>{};
+  final credit = <String, int>{};
+  void bougerStock(String id, String? quantite, int signe) => stock[id] =
+      (stock[id] ?? 0) + signe * (lireQuantite(quantite ?? '') ?? 0);
+  void bougerCredit(String? id, int montant) {
+    if (id == null || montant == 0) return;
+    credit[id] = (credit[id] ?? 0) + montant;
+  }
+
+  List<Map<String, dynamic>> lignes(Map<String, dynamic> p) =>
+      ((p['lignes'] as List?) ?? const []).cast<Map<String, dynamic>>();
+
+  switch (type) {
+    case 'stock.ajuster':
+      bougerStock(
+        payload['produit_id'] as String,
+        payload['quantite'] as String?,
+        1,
+      );
+    case 'remboursement.enregistrer':
+      bougerCredit(
+        payload['client_id'] as String?,
+        -(payload['montant'] as int),
+      );
+    case 'vente.enregistrer':
+      for (final l in lignes(payload)) {
+        bougerStock(l['produit_id'] as String, l['quantite'] as String?, -1);
+      }
+      bougerCredit(
+        payload['client_id'] as String?,
+        (payload['montant_credit'] as int?) ?? 0,
+      );
+    case 'reception.enregistrer':
+      for (final l in lignes(payload)) {
+        bougerStock(l['produit_id'] as String, l['quantite'] as String?, 1);
+      }
+    case 'vente.annuler':
+      final local = payload['_local'] as Map<String, dynamic>?;
+      if (local == null) break;
+      for (final l in lignes(local)) {
+        bougerStock(l['produit_id'] as String, l['quantite'] as String?, 1);
+      }
+      bougerCredit(
+        local['client_id'] as String?,
+        -((local['montant_credit'] as int?) ?? 0),
+      );
+  }
+  return EnAttente(stock: stock, credit: credit);
+}
+
+/// Le payload envoyé au serveur, sans les clés réservées au téléphone (préfixe « _ »).
+Map<String, dynamic> payloadServeur(String json) {
+  final p = jsonDecode(json) as Map<String, dynamic>;
+  p.removeWhere((k, _) => k.startsWith('_'));
+  return p;
 }
 
 /// Vrai si l'erreur vient du réseau : l'opération reste en attente sans être perdue.

@@ -7,9 +7,13 @@ class LigneRecu {
     required this.quantite,
     required this.prixUnitaire,
     required this.total,
+    this.produitId,
   });
 
   final String libelle;
+
+  /// Connu pour les ventes : sert à rétablir le stock d'une annulation hors ligne.
+  final String? produitId;
 
   /// En millièmes.
   final int quantite;

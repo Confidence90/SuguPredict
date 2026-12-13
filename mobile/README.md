@@ -94,13 +94,7 @@ Toutes les opérations (client, fournisseur, réception, annulation) suivent la 
 vente : écrites d'abord sur le téléphone, puis envoyées. Au pull, le stock et la dette des clients
 reçus du serveur sont corrigés des opérations encore en attente, pour que l'affichage reste juste.
 
-Limites connues :
-
-- une annulation en attente n'est pas encore reflétée dans le stock local : il est corrigé au
-  pull suivant l'envoi ;
-- la modification du catalogue hors ligne reste réservée au mode connecté ;
-- l'envoi en arrière-plan quand l'application est fermée (WorkManager) n'est pas fait : la file
-  repart à la réouverture.
+Les limites notées à ce sprint sont levées depuis (voir « Après le sprint 5 »).
 
 ## Livré au sprint 4
 
@@ -133,5 +127,20 @@ ventes de tous les téléphones. Hors ligne, la carte « Aujourd'hui » l'indiqu
 Numéro du support (sans « + ») à fixer à la construction :
 
 ```bash
-flutter build apk --release --dart-define=API_URL=https://<hôte>/api/v1 --dart-define=SUPPORT_WHATSAPP=223XXXXXXXX
+flutter build apk --release --dart-define=API_URL=https://<hôte>/api/v1
 ```
+
+Le support SuguPredict (+223 90 11 70 51) est le numéro par défaut ;
+`--dart-define=SUPPORT_WHATSAPP=223XXXXXXXX` le remplace.
+
+## Après le sprint 5 : limites levées
+
+| Avant | Maintenant |
+| --- | --- |
+| Une annulation en attente ne rétablissait le stock qu'au pull suivant l'envoi | Le stock et la dette du client sont rétablis tout de suite ; l'effet est gardé dans l'opération (clé `_local`, jamais envoyée) et reste juste à chaque pull |
+| Le catalogue (produits, catégories, unités) ne se modifiait qu'avec du réseau | Opérations `produit.enregistrer`, `categorie.enregistrer`, `unite.enregistrer` : appliquées sur le téléphone puis envoyées ; seuls les champs modifiés partent |
+| Rien ne partait application fermée | WorkManager : tâche Android toutes les 15 min environ quand le réseau est là (`lib/data/synchro/arriere_plan.dart`) ; un envoi en double avec l'application ouverte est sans danger (identifiant d'opération) |
+
+Une opération **refusée** par le serveur voit désormais son effet retiré du téléphone (stock,
+dette, produit créé ou modifié), une seule fois même si l'application et la tâche de fond
+reçoivent le refus.

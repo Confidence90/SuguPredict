@@ -26,14 +26,24 @@ class EcranDetailVente extends ConsumerWidget {
     try {
       await ref
           .read(serviceOperationsProvider)
-          .annulerVente(session.membre, venteId: vente.id, motif: motif);
+          .annulerVente(
+            session.membre,
+            venteId: vente.id,
+            motif: motif,
+            lignes: [
+              for (final l in vente.lignes)
+                if (l.produitId != null)
+                  (produitId: l.produitId!, quantite: l.quantite),
+            ],
+            clientId: vente.clientId,
+            montantCredit: vente.montantCredit,
+          );
       ref.read(synchroProvider.notifier).apresOperation();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              "Annulation enregistrée : le stock et la dette du client seront rétablis "
-              "à l'envoi.",
+              'Vente annulée : le stock et la dette du client sont rétablis.',
             ),
           ),
         );

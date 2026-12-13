@@ -15,5 +15,9 @@ const String versionApp = String.fromEnvironment(
 const String modeleAppareil = 'Android';
 
 /// Numéro WhatsApp du support (SP-102), au format international sans « + » :
-/// `--dart-define=SUPPORT_WHATSAPP=223XXXXXXXX`. Vide : le bouton explique qu'il manque.
-const String supportWhatsapp = String.fromEnvironment('SUPPORT_WHATSAPP');
+/// Support SuguPredict (+223 90 11 70 51) ; remplaçable par
+/// `--dart-define=SUPPORT_WHATSAPP=223XXXXXXXX`.
+const String supportWhatsapp = String.fromEnvironment(
+  'SUPPORT_WHATSAPP',
+  defaultValue: '22390117051',
+);
