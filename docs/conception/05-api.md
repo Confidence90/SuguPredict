@@ -60,7 +60,7 @@ publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
 | GET | `/remboursements?client=` | gérant, caissier (saisie : `remboursement.enregistrer`) | SP-52 |
 | GET | `/depenses?du=&au=&archives=1` | gérant (saisie et modification : `depense.enregistrer`) | SP-50 |
 | GET | `/caisse/{jour}` | gérant, caissier → calcul du jour | SP-53 |
-| POST | `/caisse/{jour}/cloture` | gérant, caissier ; corps `{ "montant_compte": 152000 }` | SP-53 |
+| POST | `/caisse/{jour}/cloture` | gérant, caissier ; corps `{ "montant_compte": 152000, "note": "…" }` ; refaire la clôture la remplace (audit `caisse.cloture_remplacee`) ; jour futur refusé | SP-53 |
 
 La création d'une vente, d'une réception, d'un ajustement ou d'une dépense **depuis le téléphone** passe par
 `/sync/push`, pas par ces routes : voir [04 — Synchronisation](04-synchronisation.md).
@@ -98,6 +98,7 @@ Types d'opération acceptés par `/sync/push` à la fin du sprint 4 :
 | `remboursement.enregistrer` | `remboursement_id`, `client_id`, `montant`, `mode` ; un solde négatif est accepté et signalé (`client.solde_negatif`) | `remboursements.enregistrer` |
 | `depense.enregistrer` | `id`, `categorie`, `montant`, `date`, `note`, `archive` ; modification partielle permise, tracée avant / après | `depenses.enregistrer` |
 | `fournisseur.enregistrer` | `id`, `nom`, `telephone?`, `delai_livraison_jours?`, `archive?`, `version_base?` | `fournisseurs.gerer` |
+| `caisse.cloturer` | `jour`, `montant_compte`, `note?` ; le solde théorique est calculé par le serveur à la réception | `caisse.cloturer` |
 
 Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `client`, `produit`, `stock`.
 
@@ -110,19 +111,30 @@ Le pull renvoie, dans l'ordre : `membre`, `unite`, `categorie`, `fournisseur`, `
 | GET | `/rapports/top-produits?du=&au=` | gérant, comptable | SP-71 |
 | GET | `/rapports/marges?du=&au=` | gérant, comptable — P1 | SP-72 |
 | GET | `/exports/{ventes\|stock\|depenses}.{csv\|pdf}?du=&au=` | gérant, comptable | SP-73 |
-| GET | `/audit?membre=&action=&du=&au=` | gérant, comptable | SP-81 |
+| GET | `/audit?membre=&action=&objet=&du=&au=` | gérant, comptable ; `action` exacte ou préfixe terminé par « . » (`vente.`) ; paginé | SP-81 |
+| GET | `/audit/actions` · `/audit/membres` | gérant, comptable → valeurs des filtres de la console | SP-81 |
+
+Exports : CSV séparé par « ; » avec BOM (ouverture directe dans Excel), dernière ligne = avertissement ;
+PDF A4 avec l'avertissement en pied. Chaque export est inscrit au journal (`export.genere`).
 
 Chaque réponse de rapport porte `"avertissement": "Estimation de gestion, pas une comptabilité certifiée."`
 (SP-54).
 
 ## Administration plateforme (E9, E10)
 
-Préfixe `/plateforme/`, réservé aux admins plateforme avec MFA.
+Préfixe `/plateforme/`, réservé aux admins plateforme avec MFA active (`GET /moi` côté utilisateur
+expose `est_admin_plateforme`). Chaque action est inscrite au journal de la boutique concernée.
 
 | Méthode | Route | Story |
 | --- | --- | --- |
-| GET | `/plateforme/boutiques` (statut, membres, dernière synchro, ventes 7 j) | SP-90 |
-| POST | `/plateforme/boutiques/{id}/suspension` · `/reactivation` | SP-91 |
-| POST | `/plateforme/boutiques/{id}/reinitialisation-gerant` | SP-91 |
-| PATCH | `/plateforme/boutiques/{id}/abonnement` | SP-92 |
+| GET | `/plateforme/boutiques?q=&statut=` (statut, membres, dernière synchro, ventes 7 j, essais finissant sous 7 j) | SP-90 |
+| GET | `/plateforme/boutiques/{id}` (+ membres et téléphones) | SP-90 |
+| POST | `/plateforme/boutiques/{id}/suspension` (`motif` obligatoire) · `/reactivation` | SP-91 |
+| POST | `/plateforme/boutiques/{id}/reinitialisation-gerant` → mot de passe provisoire, sessions du gérant révoquées | SP-91 |
+| PATCH | `/plateforme/boutiques/{id}/abonnement` (`fin_essai`, `statut`, `formule`, `fin`, `note`) | SP-92 |
+| GET | `/plateforme/comptes-en-attente` · POST `/plateforme/comptes/{id}/activation` | activation manuelle du pilote |
 | GET | `/plateforme/indicateurs` (activation, jours actifs, rétention 30 j) | SP-100 |
+| GET | `/plateforme/evenements.csv` (compteurs journaliers, boutique pseudonyme) | SP-100 |
+
+Rappel de fin d'essai (J-7, une fois par date de fin) : commande quotidienne
+`python manage.py rappels_fin_essai`.

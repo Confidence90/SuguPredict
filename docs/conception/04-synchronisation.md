@@ -208,3 +208,9 @@ Bandeau discret en haut de l'écran :
 
 Les scénarios T1 à T6 sont automatisés côté serveur (tests d'intégration de `/sync/push` avec opérations
 rejouées) ; T7 est joué à la main sur deux Infinix Note 11 (appareil de référence) avant le pilote.
+
+Sprint 5 : T7 est aussi simulé côté serveur (`backend/tests/test_fiabilite_synchro.py`) : 200 opérations
+datées sur 48 h, deux appareils, envoi par lots entrelacés, lots renvoyés en entier ou en partie.
+Vérifiés : aucune perte, aucun doublon, stock = stock initial + mouvements, dettes clients exactes.
+La campagne sur les deux téléphones physiques reste à jouer et à consigner (date, version de l'APK,
+nombre d'opérations, écarts constatés) avant l'ouverture du pilote.

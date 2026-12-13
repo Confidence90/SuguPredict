@@ -195,8 +195,8 @@ de la ligne, pas à la validation.
 **Remboursement** : `id`, `boutique_id`, `client_id`, `montant`, `mode`, `occurred_at`, `cree_par`.
 
 **ClotureCaisse** (SP-53) : `id`, `boutique_id`, `jour` (date locale), `ventes_comptant`,
-`remboursements_recus`, `depenses`, `solde_theorique`, `montant_compte`, `ecart`, `cloturee_par`,
-`occurred_at`. Une clôture par jour et par boutique ; une nouvelle clôture du même jour remplace la
+`remboursements_recus`, `depenses`, `solde_theorique`, `montant_compte`, `ecart`, `note`,
+`cloturee_par`, `appareil_id`, `occurred_at`, `version`. Une clôture par jour et par boutique ; une nouvelle clôture du même jour remplace la
 précédente et l'ancienne est conservée dans l'audit.
 
 ## Audit, synchronisation, plateforme (E6, E8, E9, E10)
@@ -211,11 +211,15 @@ précédente et l'ancienne est conservée dans l'audit.
 **Changement** : journal servant au *pull*. `seq` (BIGSERIAL, curseur), `boutique_id`, `entite`,
 `entite_id`, `operation` (`upsert`, `archive`), `version`, `cree_le`. Une ligne par entité modifiée.
 
-**Abonnement** : `boutique_id`, `formule`, `statut` (`essai`, `payant`, `expire`), `debut`, `fin`,
-`note` — saisi à la main au MVP (SP-92).
+**Abonnement** : `boutique_id` (clé, une ligne par boutique), `formule`, `statut` (`essai`, `payant`,
+`expire`), `fin` (échéance du payant), `note`, `rappel_essai_pour` (fin d'essai déjà rappelée),
+`modifie_par`, `modifie_le` — saisi à la main au MVP (SP-92). La fin d'essai reste sur la boutique
+(`Boutique.fin_essai`).
 
-**EvenementUsage** (SP-100) : `id`, `boutique_id` (pseudonymisé dans les exports), `type`, `jour`,
-`valeur`. Aucun contenu de vente, aucun nom de client.
+**EvenementUsage** (SP-100) : compteur journalier, unique par (`boutique_id`, `jour`, `type`) ;
+`type` parmi `synchro`, `operations`, `ventes`, `rejets` ; `valeur` incrémentée à chaque `/sync/push`.
+`boutique_id` est remplacé par un pseudonyme HMAC dans les exports. Aucun contenu de vente, aucun nom
+de client.
 
 ## Règles de calcul
 

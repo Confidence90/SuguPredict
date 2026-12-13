@@ -81,6 +81,13 @@ flowchart TD
 | A02 | Essais et abonnements | Admin | SP-92 | S5 |
 | A03 | Indicateurs du pilote | Admin, PO | SP-100 | S5 |
 
+Livré au sprint 5 : la console (`admin-web/`) ajoute une rubrique **Marges** (SP-72), un écran de
+changement du mot de passe provisoire et, dans l'espace plateforme, **Comptes à activer**
+(activation manuelle du pilote). A01 et A02 sont réunis : la fiche d'une boutique porte la suspension,
+la réinitialisation de l'accès du gérant et l'essai / abonnement. Sur le téléphone, le gérant a aussi
+un tableau de bord (carte « Aujourd'hui » sur l'accueil et écran détaillé) et l'assistant
+« Premiers pas » (SP-101).
+
 ## Parcours détaillé : vente à crédit hors ligne (démonstration du sprint 3)
 
 1. Le caissier ouvre la caisse (M06) ; le bandeau indique « Hors ligne ».

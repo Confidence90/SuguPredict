@@ -116,3 +116,22 @@ Limites connues :
 
 Les providers en erreur ne sont plus réessayés automatiquement : hors ligne, l'écran l'indique
 tout de suite et la synchronisation garde ses propres réessais.
+
+## Livré au sprint 5
+
+| Écran ou service | Stories |
+| --- | --- |
+| Clôture de caisse : solde théorique du jour (ventes comptant + remboursements − dépenses), montant compté, écart affiché avant validation ; une nouvelle clôture du jour remplace la précédente | SP-53 |
+| Carte « Aujourd'hui » sur l'accueil (gérant) et tableau de bord : jour comparé à la veille, 7 derniers jours, meilleures ventes, produits à commander | SP-70 |
+| Mention « estimation » sur les chiffres de bénéfice et de marge | SP-54 |
+| Assistant « Premiers pas » : produits, première vente, premier employé ; disparaît une fois fait ou masqué | SP-101 |
+| Aide : questions fréquentes et bouton WhatsApp vers le support, avec l'identifiant de la boutique | SP-102 |
+
+La clôture et le tableau de bord demandent le réseau : le calcul se fait sur le serveur, qui voit les
+ventes de tous les téléphones. Hors ligne, la carte « Aujourd'hui » l'indique.
+
+Numéro du support (sans « + ») à fixer à la construction :
+
+```bash
+flutter build apk --release --dart-define=API_URL=https://<hôte>/api/v1 --dart-define=SUPPORT_WHATSAPP=223XXXXXXXX
+```
