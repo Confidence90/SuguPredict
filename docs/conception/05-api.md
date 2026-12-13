@@ -1,0 +1,108 @@
+# 05 — Contrat d'API (v1)
+
+Statut : proposition · La référence finale sera le schéma OpenAPI généré par drf-spectacular (SP-03),
+publié sur `/api/v1/schema/` et `/api/v1/docs/` en préprod.
+
+## Conventions
+
+| Sujet | Règle |
+| --- | --- |
+| Base | `https://<hôte>/api/v1/` ; HTTPS uniquement |
+| Format | JSON, UTF-8 ; dates ISO 8601 en UTC (`2027-02-03T10:41:07Z`) |
+| Montants | entiers FCFA (`1200`) ; quantités en chaîne décimale (`"2.500"`) pour éviter les arrondis |
+| Authentification | `Authorization: Bearer <jeton d'accès>` (JWT, 15 min) ; jeton de rafraîchissement 30 jours, révocable |
+| Boutique courante | Contenue dans le jeton (`boutique_id`, `membre_id`, `role`) ; jamais lue dans l'URL ou le corps |
+| Pagination | `?page=` et `?taille=` (max 200) ; réponse `{ "resultats": [...], "suivant": …, "total": … }` |
+| Erreurs | `{ "code": "permission_refusee", "message": "…", "champs": {…} }` avec 400, 401, 403, 404, 409 ou 422 |
+| Idempotence hors sync | En-tête `Idempotency-Key` accepté sur les POST de création de la console web |
+| Limitation | Connexion : 5 essais / 15 min par numéro et par IP (SP-82) |
+
+## Comptes et session (E1)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| POST | `/auth/inscription` | public | SP-10 |
+| POST | `/auth/verification` | public (code SMS) | SP-10 |
+| POST | `/auth/connexion` | public → renvoie les boutiques de l'utilisateur | SP-10 |
+| POST | `/auth/boutique` | utilisateur → choisit la boutique, reçoit les jetons | SP-12 |
+| POST | `/auth/rafraichir` | utilisateur | — |
+| POST | `/auth/deconnexion` | utilisateur → révoque le jeton de rafraîchissement | SP-15 |
+| GET | `/moi` | membre → profil, rôle, permissions, boutique | SP-13 |
+| POST | `/appareils` | membre → enregistre l'appareil | SP-61 |
+| POST | `/boutiques` | utilisateur vérifié → crée une boutique et devient gérant | SP-11 |
+| PATCH | `/boutique` | gérant | SP-11, SP-31 |
+| GET, POST | `/membres` | gérant | SP-12 |
+| PATCH | `/membres/{id}` | gérant (rôle, actif, PIN) | SP-12, SP-14, SP-15 |
+
+## Catalogue (E2)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| GET, POST | `/categories` | lecture : tous ; écriture : gérant | SP-20 |
+| GET, POST | `/unites` | idem | SP-20 |
+| GET, POST | `/produits` | idem ; `?q=` recherche, `?categorie=`, `?sous_seuil=1` | SP-21, SP-24, SP-44 |
+| GET, PATCH | `/produits/{id}` | idem ; changement de prix → audit | SP-22 |
+| POST | `/produits/import` | gérant (CSV) — P1 | SP-23 |
+| GET, POST, PATCH | `/fournisseurs` | gérant, magasinier | SP-46 |
+
+## Ventes, clients, finance (E3, E5)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| GET | `/ventes` | gérant, comptable ; filtres période, caissier, statut | SP-71 |
+| GET | `/ventes/{id}` | gérant, comptable, auteur | SP-34 |
+| GET | `/ventes/{id}/recu.pdf` | idem | SP-34 |
+| POST | `/ventes/{id}/annulation` | gérant ; corps `{ "motif": "…" }` | SP-35 |
+| GET, POST, PATCH | `/clients` | gérant, caissier ; `?debiteurs=1` trie par solde | SP-33, SP-51 |
+| POST | `/clients/{id}/remboursements` | gérant, caissier | SP-52 |
+| GET, POST, PATCH | `/depenses` | gérant | SP-50 |
+| GET | `/caisse/{jour}` | gérant, caissier → calcul du jour | SP-53 |
+| POST | `/caisse/{jour}/cloture` | gérant, caissier ; corps `{ "montant_compte": 152000 }` | SP-53 |
+
+La création d'une vente, d'une réception, d'un ajustement ou d'une dépense **depuis le téléphone** passe par
+`/sync/push`, pas par ces routes : voir [04 — Synchronisation](04-synchronisation.md).
+
+## Stock (E4)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| GET | `/stock` | tous ; quantité, valeur, sous le seuil | SP-44, SP-45 |
+| GET | `/produits/{id}/mouvements` | gérant, magasinier, comptable | SP-43 |
+| GET | `/receptions` | gérant, magasinier | SP-40 |
+| GET, POST | `/inventaires` | gérant, magasinier | SP-42 |
+| GET | `/inventaires/{id}` | idem ; lignes et écarts | SP-42 |
+| POST | `/inventaires/{id}/validation` | gérant | SP-42 |
+
+## Synchronisation (E6)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| POST | `/sync/push` | membre actif | SP-61, SP-62 |
+| GET | `/sync/pull?depuis=&limite=` | membre actif | SP-60, SP-62 |
+| GET | `/sync/rejets` | gérant → opérations rejetées à vérifier | SP-64 |
+
+## Rapports et audit (E7, E8)
+
+| Méthode | Route | Rôle | Story |
+| --- | --- | --- | --- |
+| GET | `/rapports/tableau-de-bord?jour=` | gérant, comptable | SP-70 |
+| GET | `/rapports/ventes?du=&au=&pas=jour\|semaine\|mois` | gérant, comptable | SP-71 |
+| GET | `/rapports/top-produits?du=&au=` | gérant, comptable | SP-71 |
+| GET | `/rapports/marges?du=&au=` | gérant, comptable — P1 | SP-72 |
+| GET | `/exports/{ventes\|stock\|depenses}.{csv\|pdf}?du=&au=` | gérant, comptable | SP-73 |
+| GET | `/audit?membre=&action=&du=&au=` | gérant, comptable | SP-81 |
+
+Chaque réponse de rapport porte `"avertissement": "Estimation de gestion, pas une comptabilité certifiée."`
+(SP-54).
+
+## Administration plateforme (E9, E10)
+
+Préfixe `/plateforme/`, réservé aux admins plateforme avec MFA.
+
+| Méthode | Route | Story |
+| --- | --- | --- |
+| GET | `/plateforme/boutiques` (statut, membres, dernière synchro, ventes 7 j) | SP-90 |
+| POST | `/plateforme/boutiques/{id}/suspension` · `/reactivation` | SP-91 |
+| POST | `/plateforme/boutiques/{id}/reinitialisation-gerant` | SP-91 |
+| PATCH | `/plateforme/boutiques/{id}/abonnement` | SP-92 |
+| GET | `/plateforme/indicateurs` (activation, jours actifs, rétention 30 j) | SP-100 |
